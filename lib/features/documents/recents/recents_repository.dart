@@ -39,9 +39,9 @@ class RecentDocument {
     final thumb = m['thumbnail'];
     return RecentDocument(
       id: m['id'] as String,
-      name: m['name'] as String? ?? 'documento.pdf',
-      savedAt: DateTime.tryParse(m['savedAt'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
-      pageCount: (m['pageCount'] as num?)?.toInt() ?? 0,
+      name: m['name'] is String ? m['name'] as String : 'documento.pdf',
+      savedAt: DateTime.tryParse(m['savedAt'] is String ? m['savedAt'] as String : '') ?? DateTime.fromMillisecondsSinceEpoch(0),
+      pageCount: m['pageCount'] is num ? (m['pageCount'] as num).toInt() : 0,
       pdf: pdf,
       thumbnail: thumb is Uint8List ? thumb : null,
     );

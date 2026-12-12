@@ -5,6 +5,7 @@ import '../../core/l10n/l10n.dart';
 import '../../services/crypto_backup.dart';
 import '../documents/templates/templates_repository.dart';
 import '../profile/profile_model.dart';
+import '../settings/settings_model.dart';
 import '../signatures/signature_model.dart';
 
 /// Riepilogo di un import.
@@ -68,14 +69,17 @@ class BackupService {
     if (replace && sigs.isEmpty && profiles.isEmpty && templates.isEmpty) {
       throw BackupException(tr('Il backup non contiene dati: non ho cambiato niente.'));
     }
+    // Anche le impostazioni si leggono prima di cambiare qualcosa: un errore qui non lascia l'import a metà.
+    final settingsMap = payload['settings'];
+    final settings = replace && settingsMap is Map ? settingsMap.cast<String, dynamic>() : null;
+    if (settings != null) AppSettings.fromMap(settings);
     final added = await services.signatures.importAll(sigs, replace: replace);
     await services.profile.importProfiles(profiles, replace: replace, activeId: active is String ? active : null);
     final profileDone = profiles.isNotEmpty;
     final templatesAdded = await services.templates.importAll(templates, replace: replace);
-    final settingsMap = payload['settings'];
     var settingsDone = false;
-    if (replace && settingsMap is Map) {
-      await services.settings.restoreFromBackup(settingsMap.cast<String, dynamic>());
+    if (settings != null) {
+      await services.settings.restoreFromBackup(settings);
       settingsDone = true;
     }
     return ImportSummary(signatures: added, profile: profileDone, settings: settingsDone, templates: templatesAdded);

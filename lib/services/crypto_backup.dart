@@ -5,11 +5,11 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import '../core/l10n/l10n.dart';
 
-/// Errore del backup con messaggio per l'utente.
 /// Limite alle iterazioni lette da un file: un valore enorme bloccherebbe l'app prima del controllo
 /// della password (oggi se ne usano 310 000).
 const maxIterations = 2000000;
 
+/// Errore del backup con messaggio per l'utente.
 class BackupException implements Exception {
   const BackupException(this.message);
   final String message;

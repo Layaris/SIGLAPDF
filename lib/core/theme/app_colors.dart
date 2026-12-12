@@ -9,6 +9,7 @@ class AppColors {
     required this.accent,
     required this.secondary,
     required this.line,
+    required this.control,
     required this.success,
     required this.danger,
   });
@@ -19,6 +20,9 @@ class AppColors {
   final Color accent;
   final Color secondary;
   final Color line;
+
+  /// Bordo di campi, interruttori e pulsanti delineati: contrasto almeno 3:1 sulla superficie.
+  final Color control;
   final Color success;
   final Color danger;
 
@@ -29,6 +33,7 @@ class AppColors {
     accent: Color(0xFF2347D9),
     secondary: Color(0xFF6B7280),
     line: Color(0xFFE3E6EB),
+    control: Color(0xFF8A929F),
     success: Color(0xFF1F8A5B),
     danger: Color(0xFFB42318),
   );
@@ -40,6 +45,7 @@ class AppColors {
     accent: Color(0xFF8FA4FF),
     secondary: Color(0xFF9AA3B2),
     line: Color(0xFF283044),
+    control: Color(0xFF667089),
     success: Color(0xFF4CC48C),
     danger: Color(0xFFF97066),
   );
@@ -55,4 +61,11 @@ class InkColors {
 
   static Color fromName(String name) => name == 'black' ? black : blue;
   static String nameOf(Color c) => c.toARGB32() == black.toARGB32() ? 'black' : 'blue';
+}
+
+/// Colori del foglio bianco su cui si disegna o si scrive la firma (uguale nei due temi).
+class SignaturePadColors {
+  static const baseline = Color(0xFFD5D9E0);
+  static const hint = Color(0xFF9AA1AD);
+  static const placeholder = Color(0xFFB8BEC8);
 }

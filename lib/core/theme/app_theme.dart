@@ -19,8 +19,10 @@ class AppTheme {
       surface: c.surface,
       onSurface: c.ink,
       onSurfaceVariant: c.secondary,
-      outline: c.line,
+      outline: c.control,
       outlineVariant: c.line,
+      secondaryContainer: c.accent.withValues(alpha: b == Brightness.dark ? 0.24 : 0.12),
+      onSecondaryContainer: c.accent,
       surfaceContainerLowest: c.surface,
       surfaceContainerLow: c.surface,
       surfaceContainer: c.paper,
@@ -52,7 +54,10 @@ class AppTheme {
         backgroundColor: c.paper,
         foregroundColor: c.ink,
         elevation: 0,
-        scrolledUnderElevation: 0,
+        // Quando il contenuto scorre sotto, una linea sottile separa la barra dal testo.
+        scrolledUnderElevation: 1,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: c.line,
         centerTitle: false,
         toolbarHeight: 60,
         // Dimensione esplicita: nel tema base i TextStyle non hanno ancora le misure.
@@ -95,7 +100,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
           foregroundColor: c.ink,
-          side: BorderSide(color: c.line),
+          side: BorderSide(color: c.control),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           shape: const RoundedRectangleBorder(borderRadius: radius),
         ),
@@ -109,8 +114,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.surface,
-        border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: c.line)),
-        enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: c.line)),
+        border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: c.control)),
+        enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: c.control)),
+        // Campo spento (es. riga esclusa in "Campi trovati"): più leggero di quello attivo.
+        disabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: c.line)),
         focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: c.accent, width: 1.5)),
         labelStyle: TextStyle(color: c.secondary),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -123,7 +130,8 @@ class AppTheme {
       chipTheme: base.chipTheme.copyWith(
         side: BorderSide(color: c.line),
         backgroundColor: c.surface,
-        selectedColor: c.accent.withValues(alpha: 0.12),
+        selectedColor: c.accent.withValues(alpha: b == Brightness.dark ? 0.24 : 0.12),
+        checkmarkColor: c.accent,
         labelStyle: TextStyle(fontSize: 14, color: c.ink),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -145,14 +153,19 @@ class AppTheme {
       ),
       sliderTheme: base.sliderTheme.copyWith(activeTrackColor: c.accent, thumbColor: c.accent),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.accent : null),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? (b == Brightness.dark ? c.paper : Colors.white) : c.control,
+        ),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.accent : c.surface),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.accent : c.control,
+        ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          side: BorderSide(color: c.line),
-          selectedBackgroundColor: c.accent.withValues(alpha: 0.12),
+          side: BorderSide(color: c.control),
+          selectedBackgroundColor: c.accent.withValues(alpha: b == Brightness.dark ? 0.24 : 0.12),
           selectedForegroundColor: c.accent,
         ),
       ),

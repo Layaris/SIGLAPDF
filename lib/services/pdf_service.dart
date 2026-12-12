@@ -194,7 +194,7 @@ class PdfService {
     Map<String, String> formValues = const {},
     bool flatten = true,
   }) async {
-    var doc = openPdf(source);
+    PdfDocument? doc = openPdf(source);
     try {
       _fillForm(doc, formValues);
       if (flatten && doc.form.fields.count > 0) {
@@ -204,13 +204,14 @@ class PdfService {
         doc.form.flattenAllFields();
         final flat = Uint8List.fromList(await doc.save());
         doc.dispose();
+        doc = null; // se la riapertura fallisce, il finally non libera due volte lo stesso documento
         doc = openPdf(flat);
       }
       _drawElements(doc, elements);
       final bytes = await doc.save();
       return Uint8List.fromList(bytes);
     } finally {
-      doc.dispose();
+      doc?.dispose();
     }
   }
 
@@ -357,13 +358,15 @@ String sanitizeForStandardFont(String s) {
     '‘': "'", '’': "'", '“': '"', '”': '"', // virgolette curve: presenti in WinAnsi ma
     '–': '-', '—': '-', '…': '...', ' ': ' ', //   normalizzate per sicurezza
     '✓': 'v', '✔': 'v', '✗': 'x', '✘': 'x',
+    // Il font standard del PDF non scrive l'euro (spariva): si scrive "EUR".
+    '€': 'EUR',
   };
   final b = StringBuffer();
   for (final rune in s.runes) {
     final ch = String.fromCharCode(rune);
     if (replacements.containsKey(ch)) {
       b.write(replacements[ch]);
-    } else if (rune == 0x20AC || (rune >= 0x20 && rune <= 0x7E) || (rune >= 0xA0 && rune <= 0xFF)) {
+    } else if ((rune >= 0x20 && rune <= 0x7E) || (rune >= 0xA0 && rune <= 0xFF)) {
       b.write(ch);
     } else if (rune == 0x0A || rune == 0x09) {
       b.write(' ');
@@ -375,7 +378,7 @@ String sanitizeForStandardFont(String s) {
 }
 
 /// Impronta di un modulo: solo lettere e cifre del testo (minuscole, al massimo 4000), più il numero
-/// di pagine, ridotte con FNV-1a a 64 bit. Null se il testo è troppo poco (es. scansioni).
+/// di pagine, ridotte con due FNV-1a a 32 bit (sul web gli interi oltre 2^53 non sono esatti). Null se il testo è troppo poco (es. scansioni).
 String? documentFingerprint(String text, int pageCount) {
   final b = StringBuffer();
   for (final r in text.toLowerCase().runes) {

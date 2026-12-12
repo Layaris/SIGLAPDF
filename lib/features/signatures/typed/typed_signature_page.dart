@@ -105,7 +105,7 @@ class _TypedSignaturePageState extends State<TypedSignaturePage> {
                     style: TextStyle(
                       fontFamily: cursiveFontFamily,
                       fontSize: 64,
-                      color: _ctrl.text.trim().isEmpty ? const Color(0xFFB8BEC8) : _color,
+                      color: _ctrl.text.trim().isEmpty ? SignaturePadColors.placeholder : _color,
                     ),
                   ),
                 ),

@@ -47,8 +47,8 @@ class _AutofillPreviewPageState extends State<AutofillPreviewPage> {
       _profileId = id;
       for (var i = 0; i < widget.proposals.length; i++) {
         final pr = widget.proposals[i];
-        if (pr.isSignature || pr.isChoice) continue;
-        final v = pr.field.kind.proposedValue(np.profile, today: widget.today);
+        if (pr.isSignature) continue;
+        final v = proposalValue(pr.field, np.profile, today: widget.today);
         pr.value = v;
         pr.include = v.isNotEmpty;
         _ctrls[i].text = v;
@@ -118,11 +118,21 @@ class _AutofillPreviewPageState extends State<AutofillPreviewPage> {
         ),
       ),
       bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            onPressed: n == 0 ? null : _confirm,
-            child: Text(n == 1 ? tr('Inserisci 1 campo') : tr('Inserisci {0} campi', [n])),
+        // Largo quanto l'elenco sopra, non tutto lo schermo del computer.
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: n == 0 ? null : _confirm,
+                  child: Text(n == 1 ? tr('Inserisci 1 campo') : tr('Inserisci {0} campi', [n])),
+                ),
+              ),
+            ),
           ),
         ),
       ),
