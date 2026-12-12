@@ -59,7 +59,12 @@
             return;
           }
           // Senza rete non si attiva: la versione nuova potrebbe non avere ancora tutti i suoi file.
-          if (reg.waiting && navigator.onLine) reg.waiting.postMessage('sigla-activate');
+          // Se la rete torna nei primi secondi (o il browser la segnala in ritardo), si attiva allora.
+          var activate = function () { if (reg.waiting) reg.waiting.postMessage('sigla-activate'); };
+          if (reg.waiting && navigator.onLine) activate();
+          else if (reg.waiting) window.addEventListener('online', function () {
+            if (Date.now() - started < 10000) activate();
+          }, { once: true });
           reg.addEventListener('updatefound', function () {
             var w = reg.installing;
             if (!w) return;

@@ -196,7 +196,10 @@ async function appOpen(p, ms = 20000) {
     await appOpen(p);
     check(await hasText(p, 'Documenti'), 'senza rete, con una versione in attesa, l\'app si apre');
     await ctx.setOffline(false);
-    await p.reload();
+    // La pagina può attivare da sola la versione e ricaricarsi appena torna la rete.
+    await p.waitForTimeout(1000);
+    await p.reload().catch(() => {});
+    await p.waitForTimeout(1000);
     await appOpen(p);
     for (let i = 0; i < 40; i++) {
       keys = await p.evaluate(() => caches.keys()).catch(() => []);
