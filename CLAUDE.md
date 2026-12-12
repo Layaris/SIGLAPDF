@@ -6,8 +6,9 @@ Guida per riprendere il lavoro su **Sigla** (nome provvisorio, cambiabile).
 
 App Flutter (Android, iOS, Web) per **compilare e firmare PDF**. Gratuita per uso personale,
 interfaccia in italiano, grafica minimalista "inchiostro e carta". Tutto in locale e offline:
-nessun cloud, nessun account, nessun tracciamento. L'unica chiamata di rete opzionale è il
-riconoscimento campi con l'API Anthropic, con chiave inserita dall'utente.
+nessun cloud, nessun account, nessun tracciamento. In rete vanno solo, e solo se attivati: il riconoscimento campi con l'AI
+(Google Gemini, NanoGPT o Anthropic, con la chiave inserita dall'utente) e, nell'app Android, il controllo
+delle nuove versioni su GitHub.
 
 ## Stack
 
@@ -23,7 +24,7 @@ riconoscimento campi con l'API Anthropic, con chiave inserita dall'utente.
 - Cifratura backup: `cryptography` (AES-256-GCM + PBKDF2-HMAC-SHA256).
 - Biometria: `local_auth` v3 (`authenticate(localizedReason:, biometricOnly:, persistAcrossBackgrounding:)`).
 - Altro: `image_picker`, `cunning_document_scanner` (solo mobile), `receive_sharing_intent`
-  (solo Android), `share_plus` v13 (`SharePlus.instance.share(ShareParams(...))`), `http`, `uuid`, `intl`.
+  (solo Android), `http`, `uuid`, `intl`.
 - Stato: `ChangeNotifier` + `ListenableBuilder`. Niente framework di stato.
 
 ## Struttura
@@ -194,6 +195,16 @@ Quando aggiungi o cambi qualcosa che l'utente vede:
   (`inkElementFromStroke`); evidenziatore esportato con trasparenza `multiply`.
 - **Avviso di versione**: `UpdateService` legge `raw.githubusercontent.com/Layaris/DMReleases/main/sigla/latest.json`
   (max 1 volta/20 h, solo Android, build da `--dart-define=APP_BUILD`).
+- **Audit grafico e del codice (12 dic 2026)**: token `AppColors.control` (bordi di campi, interruttori e
+  pulsanti delineati con contrasto ≥ 3:1; `line` resta per divisori e schede), `secondaryContainer` definito
+  (spunta dei chip visibile), interruttori spenti con pallino visibile. Disegno firma: conferma prima di
+  uscire senza salvare (`DiscardGuard`). Editor: su telefono "Esporta" è solo un'icona (si vede il nome del
+  file), spazio in fondo per lo zoom, avvisi sopra la barra, sfumatura a destra della barra strumenti.
+  `AppSettings.fromMap`/`RecentDocument.fromMap` tolleranti ai tipi sbagliati; "Sostituisci" legge le
+  impostazioni prima di cancellare. AI: JSON di forma inattesa = risposta illeggibile (si passa al servizio
+  dopo); `AiFieldDetector.close()`. Service worker: all'installazione riscarica anche i file della versione
+  vecchia fuori elenco (canvaskit), non si attiva senza rete né con più schede aperte, con una versione in
+  attesa la pagina viene dalla copia. `l10n_test` fallisce anche per traduzioni non più usate.
 - **Web app senza internet** (18 nov 2026): il service worker di Flutter 3.47 è deprecato e si cancella da
   solo, quindi `web/sigla_sw.js` è scritto a mano (vedi `docs/ARCHITECTURE.md`). Build sempre con
   `./tool/build_web.sh [N]` (scrive numero di build ed elenco file nel service worker; senza, la versione

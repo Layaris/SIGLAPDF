@@ -161,7 +161,8 @@ class EditorPageState extends State<EditorPage> {
 
   void _snack(String msg) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg)));
+    // Sopra la barra degli strumenti, che resta usabile.
+    ..showSnackBar(SnackBar(content: Text(msg), margin: const EdgeInsets.fromLTRB(16, 0, 16, 92)));
 
   // ---------- Inserimento elementi ----------
 
@@ -746,6 +747,9 @@ class EditorPageState extends State<EditorPage> {
         error = tr('Riconoscimento non riuscito.');
       }
     }
+    for (final d in detectors.whereType<AiFieldDetector>()) {
+      d.close();
+    }
     nav.pop();
     if (!mounted) return;
     // Pagine non analizzate dall'AI (errore a metà o oltre il limite): lo si dice nell'anteprima.
@@ -880,9 +884,12 @@ class EditorPageState extends State<EditorPage> {
                       PopupMenuItem(value: 'apply', child: Text(tr('Applica un modello'))),
                     ],
                   ),
+                  // Sul telefono solo l'icona, così resta spazio per il nome del file.
                   Padding(
                     padding: const EdgeInsets.only(right: 12),
-                    child: FilledButton(onPressed: export, child: Text(tr('Esporta PDF'))),
+                    child: MediaQuery.sizeOf(context).width < 600
+                        ? IconButton.filled(tooltip: tr('Esporta PDF'), onPressed: export, icon: const Icon(Icons.file_download_outlined))
+                        : FilledButton(onPressed: export, child: Text(tr('Esporta PDF'))),
                   ),
                 ],
               ),
@@ -921,7 +928,8 @@ class EditorPageState extends State<EditorPage> {
           controller: _scroll,
           // In modalità penna un dito disegna invece di scorrere.
           physics: _drawMode ? const NeverScrollableScrollPhysics() : null,
-          padding: const EdgeInsets.symmetric(vertical: _gap / 2),
+          // Spazio in fondo per i comandi dello zoom, che altrimenti coprirebbero l'ultima pagina.
+          padding: const EdgeInsets.fromLTRB(0, _gap / 2, 0, _gap / 2 + 64),
           itemCount: ctrl.pageCount,
           itemBuilder: (context, i) {
             final info = ctrl.info.pages[i];
@@ -1216,13 +1224,21 @@ class EditorPageState extends State<EditorPage> {
           // La barra scorre anche trascinando con il mouse (web e desktop).
           child: ScrollConfiguration(
             behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
-            child: ListView(
-              // Con la chiave la posizione si salva e si ripristina quando la barra ricompare.
-              key: controller == null ? null : const PageStorageKey('editor-toolbar'),
-              controller: controller,
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              children: children,
+            // Sfumatura sul bordo destro: fa capire che scorrendo ci sono altri strumenti.
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (r) => LinearGradient(
+                colors: const [Colors.white, Colors.white, Colors.transparent],
+                stops: [0, r.width <= 0 ? 1 : (1 - 28 / r.width).clamp(0.0, 1.0), 1],
+              ).createShader(r),
+              child: ListView(
+                // Con la chiave la posizione si salva e si ripristina quando la barra ricompare.
+                key: controller == null ? null : const PageStorageKey('editor-toolbar'),
+                controller: controller,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(8, 0, 28, 0),
+                children: children,
+              ),
             ),
           ),
         ),

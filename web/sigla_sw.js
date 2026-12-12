@@ -20,14 +20,44 @@ const PAGE_TIMEOUT_MS = 3000;
 self.addEventListener('install', (event) => {
   // Niente skipWaiting qui: la nuova versione aspetta il via (vedi sopra).
   event.waitUntil(
-    caches.open(CACHE).then((cache) =>
-      cache.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' }))),
-    ),
+    caches.open(CACHE).then(async (cache) => {
+      await cache.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })));
+      await carryOver(cache);
+    }),
   );
 });
 
+// I file salvati dalla versione vecchia ma fuori dall'elenco (il motore grafico canvaskit, scelto dal
+// browser) si riscaricano anche per quella nuova: all'attivazione la copia vecchia si cancella e senza
+// motore l'app non partirebbe più senza internet. Se uno non si scarica, si va avanti lo stesso.
+async function carryOver(cache) {
+  const old = (await caches.keys()).filter((k) => k.startsWith('sigla-app-') && k !== CACHE);
+  const urls = new Set();
+  for (const k of old) {
+    for (const r of await (await caches.open(k)).keys()) urls.add(r.url);
+  }
+  await Promise.all([...urls].map(async (u) => {
+    if (await cache.match(u)) return;
+    try {
+      const res = await fetch(new Request(u, { cache: 'reload' }));
+      if (res.status === 200) await cache.put(u, res);
+    } catch (_) {}
+  }));
+}
+
+// Attiva la versione nuova solo se l'app è aperta in una sola scheda: le altre si ricaricherebbero
+// da sole, perdendo un documento in modifica. Con più schede si attiva alla prossima apertura.
+async function activateIfAlone() {
+  for (let i = 0; i < 3; i++) {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (open.length <= 1) return self.skipWaiting();
+    // Subito dopo un ricaricamento la pagina vecchia può essere ancora nell'elenco: si riprova.
+    await new Promise((r) => setTimeout(r, 700));
+  }
+}
+
 self.addEventListener('message', (event) => {
-  if (event.data === 'sigla-activate') self.skipWaiting();
+  if (event.data === 'sigla-activate') event.waitUntil(activateIfAlone());
   // Alla primissima apertura la pagina carica il motore grafico prima che il service worker sia
   // attivo: index.html manda l'elenco dei file già usati e qui si salvano (solo di questo sito).
   if (event.data && event.data.type === 'sigla-cache' && Array.isArray(event.data.urls)) {
@@ -63,6 +93,9 @@ function save(req, res) {
 function page(event) {
   return caches.open(CACHE).then(async (cache) => {
     const saved = await cache.match('./');
+    // Con una versione nuova in attesa la pagina viene dalla copia, come gli altri file di questa
+    // versione: una pagina nuova con il codice vecchio si mescolerebbero.
+    if (saved && self.registration.waiting) return saved;
     const net = fetch(event.request).then((res) => {
       if (res.status === 200) cache.put('./', res.clone()).catch(() => {});
       return res;

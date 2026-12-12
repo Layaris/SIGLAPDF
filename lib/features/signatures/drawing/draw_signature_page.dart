@@ -5,6 +5,7 @@ import '../../../core/app_services.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../signature_model.dart';
+import '../widgets/discard_guard.dart';
 import '../widgets/save_signature_dialog.dart';
 import 'ink_model.dart';
 import 'ink_renderer.dart';
@@ -97,8 +98,14 @@ class _DrawSignaturePageState extends State<DrawSignaturePage> {
     Navigator.of(context).pop(true);
   }
 
+  // Chiede conferma prima di uscire con un disegno non salvato.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _drawing,
+        builder: (context, _) => DiscardGuard(dirty: !_drawing.isEmpty && !_saving, child: _page(context)),
+      );
+
+  Widget _page(BuildContext context) {
     final c = AppColors.of(context);
     final isInitials = widget.kind == SignatureKind.initials;
     return Scaffold(
@@ -322,14 +329,14 @@ class _InkPainter extends CustomPainter {
       Offset(size.width * 0.08, y),
       Offset(size.width * 0.92, y),
       Paint()
-        ..color = const Color(0xFFD5D9E0)
+        ..color = SignaturePadColors.baseline
         ..strokeWidth = 1,
     );
     if (showHint) {
       final tp = TextPainter(
         text: TextSpan(
           text: tr('Firma qui'),
-          style: const TextStyle(color: Color(0xFF9AA1AD), fontSize: 16),
+          style: const TextStyle(color: SignaturePadColors.hint, fontSize: 16),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

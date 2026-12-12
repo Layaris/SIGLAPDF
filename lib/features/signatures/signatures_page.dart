@@ -5,6 +5,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/ink_illustrations.dart';
+import '../../core/widgets/page_frame.dart';
 import 'new_signature_sheet.dart';
 import 'signature_model.dart';
 import 'signature_repository.dart';
@@ -29,16 +30,6 @@ class SignaturesPage extends StatelessWidget {
   Widget _scaffold(BuildContext context, SignatureRepository repo) {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Firme'))),
-      floatingActionButton: ListenableBuilder(
-        listenable: repo,
-        builder: (context, _) => repo.isEmpty
-            ? const SizedBox.shrink()
-            : FloatingActionButton.extended(
-                onPressed: () => showNewSignatureSheet(context),
-                icon: const Icon(Icons.add),
-                label: Text(tr('Nuova firma')),
-              ),
-      ),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) {
@@ -71,7 +62,8 @@ class SignaturesPage extends StatelessWidget {
               ],
             );
           }
-          return _Library(repo: repo);
+          // "Nuova firma" e "Nuova sigla" stanno nell'intestazione di ogni sezione.
+          return PageFrame(maxWidth: 1040, child: _Library(repo: repo));
         },
       ),
     );

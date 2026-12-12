@@ -58,7 +58,8 @@
             });
             return;
           }
-          if (reg.waiting) reg.waiting.postMessage('sigla-activate');
+          // Senza rete non si attiva: la versione nuova potrebbe non avere ancora tutti i suoi file.
+          if (reg.waiting && navigator.onLine) reg.waiting.postMessage('sigla-activate');
           reg.addEventListener('updatefound', function () {
             var w = reg.installing;
             if (!w) return;

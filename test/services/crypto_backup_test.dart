@@ -174,13 +174,16 @@ void main() {
       'templates': [
         {'id': 't', 'name': 1, 'createdAt': 5},
       ],
-      'settings': {'inkColor': 'black', 'biometricLock': false},
+      // Impostazioni con tipi sbagliati: valgono i predefiniti, l'import non si interrompe a metà.
+      'settings': {'inkColor': 'black', 'biometricLock': false, 'aiMode': 5, 'penWidth': 'x', 'aiModel': 3, 'language': 9},
     }, 'password-lunga');
     final r = await BackupService(target, crypto: _crypto).import(messy, 'password-lunga', replace: true);
     expect(r.profile, isTrue);
     expect(target.profile.value[ProfileField.firstName], 'Mario');
     expect(target.settings.value.inkColor, 'black');
     expect(target.settings.value.biometricLock, isTrue, reason: 'il blocco dipende da questo dispositivo');
+    expect(target.settings.value.aiMode, 'auto');
+    expect(target.settings.value.penWidth, 3.0);
   });
 
   test('iterazioni enormi nel file rifiutate prima di calcolare la chiave', () async {

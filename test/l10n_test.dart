@@ -44,6 +44,12 @@ void main() {
     expect(missing, isEmpty, reason: 'aggiungere in lib/core/l10n/strings_en.dart');
   });
 
+  test('nessuna traduzione inglese avanzata (testo non più usato)', () {
+    final keys = _sourceKeys();
+    final unused = stringsEn.keys.where((k) => !keys.contains(k)).toList();
+    expect(unused, isEmpty, reason: 'togliere da lib/core/l10n/strings_en.dart');
+  });
+
   test('nessun testo visibile scritto senza tr()', () {
     // Testi in italiano messi direttamente in Text(...) o label:/tooltip:/hintText: (restano italiani
     // anche in inglese). Ammessi: il nome dell'app e i nomi delle lingue.

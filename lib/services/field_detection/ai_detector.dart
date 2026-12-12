@@ -409,8 +409,8 @@ List<DetectedField> parseAiFields(String text, {required int page, String source
   for (final f in fields.whereType<Map<dynamic, dynamic>>()) {
     final rect = aiRect(f['box'] ?? f['box_2d']);
     if (rect == null || rect.w < 0.01 || rect.h < 0.004) continue;
-    var kind = FieldKind.parse(f['kind'] as String?) ?? FieldKind.text;
-    final label = (f['label'] as String? ?? '').trim();
+    var kind = FieldKind.parse(f['kind'] is String ? f['kind'] as String : null) ?? FieldKind.text;
+    final label = (f['label'] is String ? f['label'] as String : '').trim();
     if (kind == FieldKind.custom && label.isEmpty) kind = FieldKind.text;
     final options = <ChoiceOption>[];
     if (kind.isChoice) {
@@ -481,15 +481,22 @@ class AiFieldDetector implements FieldDetector {
     this.maxPages = 10,
   })  : chain = List.unmodifiable(chain),
         _client = client ?? http.Client(),
+        _ownsClient = client == null,
         _render = renderer ?? printingPngRenderer;
 
   final List<AiAccess> chain;
   final http.Client _client;
+  final bool _ownsClient;
   final PagePngRenderer _render;
   final int maxPages;
 
   @override
   String get name => 'AI';
+
+  /// Chiude le connessioni aperte (solo se il client è stato creato qui).
+  void close() {
+    if (_ownsClient) _client.close();
+  }
 
   /// Avviso sull'ultima ricerca (servizio cambiato, pagine non analizzate); null se tutto bene.
   String? lastWarning;
@@ -518,7 +525,16 @@ class AiFieldDetector implements FieldDetector {
           final png = rendered.containsKey(dpi) ? rendered[dpi] : (rendered[dpi] = await _render(input.pdf, p, dpi));
           if (png != null) {
             final r = await aiPost(_client, ai, png, customLabels: input.extraLabels);
-            out.addAll(parseAiFields(aiResponseText(ai.provider, r), page: p, source: name));
+            final List<DetectedField> found;
+            try {
+              found = parseAiFields(aiResponseText(ai.provider, r), page: p, source: name);
+            } on AiDetectionException {
+              rethrow;
+            } catch (_) {
+              // JSON con una forma inattesa (tipi sbagliati): come una risposta illeggibile, si prova il servizio dopo.
+              throw AiDetectionException(tr('Risposta AI non leggibile.'));
+            }
+            out.addAll(found);
             usedProviders.add(ai.provider);
           }
           done++;

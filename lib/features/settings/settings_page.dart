@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_info.dart';
 import '../../core/app_services.dart';
@@ -115,13 +116,13 @@ class _AppearanceSection extends StatelessWidget {
               onSelectionChanged: (v) => repo.update((x) => x.copyWith(inkColor: v.first)),
             ),
             const SizedBox(height: 16),
-            Text(tr('Spessore della penna: {0}', [s.penWidth.toStringAsFixed(1)])),
+            Text(tr('Spessore della penna: {0}', [trDecimal(s.penWidth)])),
             Slider(
               value: s.penWidth.clamp(1.5, 7.0),
               min: 1.5,
               max: 7,
               divisions: 11,
-              semanticFormatterCallback: (v) => tr('Spessore {0}', [v.toStringAsFixed(1)]),
+              semanticFormatterCallback: (v) => tr('Spessore {0}', [trDecimal(v)]),
               onChanged: (v) => repo.update((x) => x.copyWith(penWidth: v)),
             ),
           ],
@@ -202,6 +203,8 @@ class _AiSection extends StatelessWidget {
               DropdownButtonFormField<String>(
                 initialValue: only?.name ?? 'auto',
                 isExpanded: true,
+                // Stesso peso del testo degli altri campi (il predefinito è in grassetto).
+                style: Theme.of(context).textTheme.bodyLarge,
                 decoration: InputDecoration(labelText: tr('Servizio')),
                 items: [
                   for (final m in ['auto', ...AiProvider.values.map((p) => p.name)])
@@ -293,7 +296,6 @@ class _AiProviderFieldsState extends State<_AiProviderFields> {
   @override
   Widget build(BuildContext context) {
     final repo = AppScope.of(context).settings;
-    final c = AppColors.of(context);
     final others = p.models.where((m) => m != p.defaultModel).join(', ');
     return Padding(
       padding: const EdgeInsets.only(top: 20),
@@ -302,7 +304,16 @@ class _AiProviderFieldsState extends State<_AiProviderFields> {
         children: [
           Text(p.label, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 2),
-          SelectableText(tr('Chiave da {0}', [p.keyUrl]), style: TextStyle(color: c.secondary, fontSize: 13)),
+          // Link al sito dove si crea la chiave (l'indirizzo lungo andava a capo a metà parola).
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+              onPressed: () => launchUrl(Uri.parse(p.keyUrl), mode: LaunchMode.externalApplication),
+              icon: const Icon(Icons.open_in_new, size: 16),
+              label: Text(tr('Crea una chiave su {0}', [Uri.parse(p.keyUrl).host])),
+            ),
+          ),
           const SizedBox(height: 8),
           TextField(
             controller: _key,

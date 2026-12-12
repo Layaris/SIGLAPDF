@@ -136,6 +136,26 @@ void main() {
     expect(d.lastWarning, contains('NanoGPT'));
   });
 
+  test('JSON con tipi sbagliati: tipo sconosciuto tollerato, forma inattesa → servizio successivo', () async {
+    final client = MockClient((req) async {
+      // Gemini risponde con candidates non oggetti: risposta illeggibile.
+      if (req.url.host.contains('googleapis')) return http.Response('{"candidates":["x"]}', 200);
+      return _nano('{"fields":[{"label":7,"kind":3,"box_2d":[200,300,230,700]}]}');
+    });
+    final d = AiFieldDetector(
+      chain: const [AiAccess(AiProvider.gemini, 'g'), AiAccess(AiProvider.nanogpt, 'n')],
+      client: client,
+      renderer: _fakePng,
+    );
+    final fields = await d.detect(DetectionInput(pdf: pdf, pages: pages));
+    expect(fields, hasLength(2));
+    expect(fields.first.kind, FieldKind.text);
+    expect(fields.first.label, '');
+    expect(d.usedProviders, {AiProvider.nanogpt});
+    expect(d.lastWarning, contains('non leggibile'));
+    d.close();
+  });
+
   test('tutti i servizi falliscono: errore con i motivi di ognuno', () async {
     final client = MockClient((req) async => req.url.host.contains('nano')
         ? http.Response('{"error":{"message":"Insufficient balance"}}', 402)

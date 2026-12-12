@@ -128,23 +128,25 @@ class AppSettings {
       };
 
   factory AppSettings.fromMap(Map<String, dynamic> m) {
+    // Tollerante: un valore del tipo sbagliato (backup o archivio rovinato) diventa il predefinito.
+    String? str(String k) => m[k] is String ? m[k] as String : null;
     final theme = ThemeMode.values.where((t) => t.name == m['themeMode']).firstOrNull ?? ThemeMode.system;
     final ink = m['inkColor'] == 'black' ? 'black' : 'blue';
-    final width = (m['penWidth'] as num?)?.toDouble() ?? 3.0;
-    final model = (m['aiModel'] as String?)?.trim();
+    final width = (m['penWidth'] is num ? (m['penWidth'] as num).toDouble() : null) ?? 3.0;
+    final model = str('aiModel')?.trim();
     return AppSettings(
       themeMode: theme,
       inkColor: ink,
       penWidth: width.clamp(1.0, 8.0),
       biometricLock: m['biometricLock'] == true,
       aiEnabled: m['aiEnabled'] == true,
-      aiApiKey: (m['aiApiKey'] as String?) ?? '',
+      aiApiKey: str('aiApiKey') ?? '',
       aiModel: (model == null || model.isEmpty) ? defaultAiModel : model,
-      aiMode: AiProvider.parse(m['aiMode'] as String?)?.name ?? 'auto',
-      geminiApiKey: (m['geminiApiKey'] as String?) ?? '',
-      geminiModel: ((m['geminiModel'] as String?) ?? '').trim(),
-      nanoGptApiKey: (m['nanoGptApiKey'] as String?) ?? '',
-      nanoGptModel: ((m['nanoGptModel'] as String?) ?? '').trim(),
+      aiMode: AiProvider.parse(str('aiMode'))?.name ?? 'auto',
+      geminiApiKey: str('geminiApiKey') ?? '',
+      geminiModel: (str('geminiModel') ?? '').trim(),
+      nanoGptApiKey: str('nanoGptApiKey') ?? '',
+      nanoGptModel: (str('nanoGptModel') ?? '').trim(),
       keepRecents: m['keepRecents'] != false,
       checkUpdates: m['checkUpdates'] != false,
       language: const {'it', 'en', 'system'}.contains(m['language']) ? m['language'] as String : 'it',

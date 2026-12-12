@@ -32,5 +32,11 @@ String tr(String it, [List<Object?> args = const []]) {
   });
 }
 
+/// Numero con una cifra decimale e la virgola in italiano ("3,0"), il punto in inglese.
+String trDecimal(double v) {
+  final s = v.toStringAsFixed(1);
+  return L10n.isEnglish ? s : s.replaceAll('.', ',');
+}
+
 /// Plurale semplice: [one] se [n] è 1, altrimenti [many] con `{0}` = n.
 String trPlural(int n, String one, String many) => n == 1 ? tr(one) : tr(many, [n]);

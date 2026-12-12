@@ -26,6 +26,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 // Modo del server di prova: 'ok', 'hang' (non risponde mai, come una rete appesa) o '500'.
 let mode = 'ok';
 let newBuild = null;
+let swDelayMs = 0; // ritardo nel dare il service worker nuovo (la versione resta "in attesa")
 const hanging = [];
 function setMode(m) {
   mode = m;
@@ -41,8 +42,11 @@ function serve() {
     const file = path.join(ROOT, rel);
     if (rel === '/sigla_sw.js' && newBuild) {
       // Versione nuova pubblicata: stesso service worker con un altro numero di build.
-      res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' });
-      res.end(fs.readFileSync(file, 'utf8').replace(/const BUILD = "[^"]*";/, `const BUILD = "${newBuild}";`));
+      const body = fs.readFileSync(file, 'utf8').replace(/const BUILD = "[^"]*";/, `const BUILD = "${newBuild}";`);
+      setTimeout(() => {
+        res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' });
+        res.end(body);
+      }, swDelayMs);
       return;
     }
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
@@ -171,6 +175,41 @@ async function appOpen(p, ms = 20000) {
     check(keys.length === 1 && keys[0] === 'sigla-app-e2e-nuova', 'versione nuova attivata, copia vecchia cancellata (' + keys.join(', ') + ')');
     await appOpen(p);
     check(await hasText(p, 'Documenti'), "dopo l'aggiornamento l'app è aperta");
+
+    // 5b) Versione nuova arrivata tardi (resta in attesa), poi apertura SENZA rete: l'app si apre
+    // (prima la versione nuova attivata offline cancellava il motore grafico e non partiva più).
+    newBuild = 'e2e-terza';
+    swDelayMs = 11000;
+    await p.reload();
+    await appOpen(p);
+    let waiting = false;
+    for (let i = 0; i < 60 && !waiting; i++) {
+      await p.waitForTimeout(500);
+      waiting = await p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting).catch(() => false);
+    }
+    check(waiting, 'versione nuova scaricata e in attesa');
+    swDelayMs = 0;
+    const third = await p.evaluate(async () => (await (await caches.open('sigla-app-e2e-terza')).keys()).map((r) => new URL(r.url).pathname));
+    check(third.some((u) => u.endsWith('.wasm')), 'la versione nuova ha già il motore grafico (wasm)');
+    await ctx.setOffline(true);
+    await p.reload();
+    await appOpen(p);
+    check(await hasText(p, 'Documenti'), 'senza rete, con una versione in attesa, l\'app si apre');
+    await ctx.setOffline(false);
+    await p.reload();
+    await appOpen(p);
+    for (let i = 0; i < 40; i++) {
+      keys = await p.evaluate(() => caches.keys()).catch(() => []);
+      if (keys.length === 1 && keys[0] === 'sigla-app-e2e-terza') break;
+      await p.waitForTimeout(500);
+    }
+    check(keys.length === 1 && keys[0] === 'sigla-app-e2e-terza', 'con la rete la versione in attesa si attiva (' + keys.join(', ') + ')');
+    await appOpen(p);
+    await ctx.setOffline(true);
+    await p.reload();
+    await appOpen(p);
+    check(await hasText(p, 'Documenti'), 'dopo l\'aggiornamento l\'app si apre anche senza rete');
+    await ctx.setOffline(false);
 
     // 6) Nessuna richiesta ad altri siti
     check(external.length === 0, 'nessuna richiesta ad altri siti' + (external.length ? ': ' + external.slice(0, 5).join(', ') : ''));
