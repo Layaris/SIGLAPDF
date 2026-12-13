@@ -90,17 +90,45 @@ void main() {
   test('digitazione, trascinamento e di nuovo digitazione: tre passi di annulla', () {
     final c = _ctrl(form: true);
     final e = c.add(type: ElementType.text, page: 0, rect: const NormRect(0.1, 0.1, 0.1, 0.1), text: 'x');
-    c.setFormValue('nome', 'A');
-    c.setFormValue('nome', 'An');
+    c.setFormValue('nome', 'A', typing: true);
+    c.setFormValue('nome', 'An', typing: true);
     c.beginChange();
     c.updateElement(e.copyWith(rect: const NormRect(0.3, 0.3, 0.1, 0.1)));
     c.endChange();
-    c.setFormValue('nome', 'Anna');
+    c.setFormValue('nome', 'Anna', typing: true);
     c.undo();
     expect(c.formValues['nome'], 'An', reason: 'la seconda digitazione è un passo a parte');
     expect(c.elements.single.rect.x, closeTo(0.3, 1e-9));
     c.undo();
     expect(c.elements.single.rect.x, closeTo(0.1, 1e-9));
+  });
+
+  test('caselle: ogni cambio è un passo; digitazione ripresa dopo la chiusura del pannello: passo nuovo', () {
+    final c = _ctrl(form: true);
+    c.setFormValue('privacy', 'true');
+    c.setFormValue('privacy', 'false');
+    c.setFormValue('privacy', 'true');
+    c.undo();
+    expect(c.formValues['privacy'], 'false', reason: 'si torna indietro di un cambio alla volta');
+    c.setFormValue('nome', 'An', typing: true);
+    c.endTyping();
+    c.setFormValue('nome', 'Anna', typing: true);
+    c.undo();
+    expect(c.formValues['nome'], 'An');
+  });
+
+  test('annulla durante un trascinamento aspetta la fine del gesto', () {
+    final c = _ctrl();
+    final e = c.add(type: ElementType.check, page: 0, rect: const NormRect(0.1, 0.1, 0.05, 0.05));
+    c.beginChange();
+    c.updateElement(e.copyWith(rect: e.rect.translate(0.2, 0)));
+    c.undo();
+    expect(c.elements, hasLength(1), reason: 'niente annulla a metà gesto');
+    c.endChange();
+    c.undo();
+    expect(c.elements.single.rect.x, closeTo(0.1, 1e-9));
+    c.undo();
+    expect(c.elements, isEmpty);
   });
 
   group('ElementFactory', () {

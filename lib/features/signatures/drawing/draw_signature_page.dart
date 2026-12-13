@@ -81,19 +81,25 @@ class _DrawSignaturePageState extends State<DrawSignaturePage> {
     );
     if (name == null || !mounted) return;
     setState(() => _saving = true);
-    final rendered = await renderStrokesToPng(_drawing.strokes);
-    if (rendered == null) {
-      if (mounted) setState(() => _saving = false);
+    try {
+      final rendered = await renderStrokesToPng(_drawing.strokes);
+      if (rendered == null) throw StateError('render');
+      await repo.add(
+        name: name,
+        kind: widget.kind,
+        source: SignatureSource.drawn,
+        png: rendered.png,
+        width: rendered.width,
+        height: rendered.height,
+      );
+    } catch (_) {
+      // Il disegno resta: si può riprovare, e uscendo si chiede ancora conferma.
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Firma non salvata. Riprova.'))));
+      }
       return;
     }
-    await repo.add(
-      name: name,
-      kind: widget.kind,
-      source: SignatureSource.drawn,
-      png: rendered.png,
-      width: rendered.width,
-      height: rendered.height,
-    );
     if (!mounted) return;
     Navigator.of(context).pop(true);
   }

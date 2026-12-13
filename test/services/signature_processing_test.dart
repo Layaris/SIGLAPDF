@@ -56,6 +56,30 @@ void main() {
   });
 
   group('cutoutSignature', () {
+    test('PNG in scala di grigi (un canale): firma scura, non rossa', () {
+      final gray = img.Image(width: 60, height: 30, numChannels: 1);
+      for (final p in gray) {
+        p.r = 230;
+      }
+      for (var x = 10; x < 50; x++) {
+        for (var y = 12; y < 18; y++) {
+          gray.getPixel(x, y).r = 90;
+        }
+      }
+      final r = cutoutSignature(CutoutRequest(Uint8List.fromList(img.encodePng(gray)), recolor: InkRecolor.original));
+      final out = img.decodePng(r.png)!;
+      final p = out.getPixel(out.width ~/ 2, out.height ~/ 2);
+      expect(p.a, greaterThan(200));
+      expect((p.r - p.g).abs(), lessThan(10), reason: 'grigio, non rosso');
+      expect(out.width, lessThan(60), reason: 'la carta non è inchiostro');
+    });
+
+    test('immagine tutta uguale → nessuna firma trovata', () {
+      final flat = img.Image(width: 40, height: 40);
+      img.fill(flat, color: img.ColorRgb8(120, 120, 120));
+      expect(() => cutoutSignature(CutoutRequest(Uint8List.fromList(img.encodePng(flat)))), throwsA(isA<SignatureProcessingException>()));
+    });
+
     test('PNG a 16 bit: stessa firma trovata', () {
       final eight = img.decodeImage(_photo())!;
       final sixteen = eight.convert(format: img.Format.uint16);

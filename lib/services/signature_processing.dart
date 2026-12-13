@@ -139,7 +139,11 @@ img.Image decodeForProcessing(Uint8List bytes, {int maxSide = 1600}) {
     throw SignatureProcessingException(tr('Formato immagine non supportato. Usa JPG o PNG.'));
   }
   // Immagini a 16 bit o in virgola mobile: i canali vanno oltre 255 e la soglia leggerebbe tutto bianco.
-  final decoded = raw.format == img.Format.uint8 ? raw : raw.convert(format: img.Format.uint8);
+  // Grigi a un canale o con tavolozza: in RGBA, altrimenti verde e blu varrebbero 0 (firma rossa,
+  // carta letta come scura).
+  final decoded = raw.format == img.Format.uint8 && raw.numChannels >= 3 && raw.palette == null
+      ? raw
+      : raw.convert(format: img.Format.uint8, numChannels: 4);
   var im = img.bakeOrientation(decoded);
   final side = math.max(im.width, im.height);
   if (side > maxSide) {
@@ -167,6 +171,15 @@ CutoutResult cutoutSignature(CutoutRequest req) {
     final a = p.aNormalized;
     final g = luminance(p.r, p.g, p.b);
     grays[i++] = (g * a + 255 * (1 - a)).round();
+  }
+  // Immagine tutta uguale (foglio vuoto o in ombra): niente firma, invece di un blocco tutto inchiostro.
+  var lo = 255, hi = 0;
+  for (final g in grays) {
+    if (g < lo) lo = g;
+    if (g > hi) hi = g;
+  }
+  if (hi - lo < 20) {
+    throw SignatureProcessingException(tr('Nessuna firma trovata. Prova a regolare la soglia o usa una foto più contrastata.'));
   }
   final t = (req.threshold ?? otsuThreshold(histogram(grays))).clamp(1, 254);
 

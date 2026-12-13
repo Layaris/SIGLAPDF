@@ -159,6 +159,7 @@ const Map<String, String> stringsEn = {
   'Già presente su tutte le pagine': 'Already on every page',
   'Copiato su {0} pagine': 'Copied to {0} pages',
   'Elimina': 'Delete',
+  'Firma non salvata. Riprova.': 'Signature not saved. Try again.',
   'Crea una chiave su {0}': 'Create a key on {0}',
   'Eliminare la firma?': 'Discard the signature?',
   'Non l\'hai ancora salvata.': 'You haven\'t saved it yet.',

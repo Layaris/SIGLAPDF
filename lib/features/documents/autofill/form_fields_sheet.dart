@@ -17,7 +17,7 @@ Future<void> showFormFieldsSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) => _FormFieldsSheet(controller: controller, onAutofill: onAutofill, focusField: focusField),
-    );
+    ).whenComplete(controller.endTyping);
 
 class _FormFieldsSheet extends StatefulWidget {
   const _FormFieldsSheet({required this.controller, required this.onAutofill, this.focusField});
@@ -108,7 +108,7 @@ class _FormFieldsSheetState extends State<_FormFieldsSheet> {
             autofocus: widget.focusField == f.name,
             maxLines: f.multiline ? 3 : 1,
             decoration: InputDecoration(labelText: label),
-            onChanged: (v) => widget.controller.setFormValue(f.name, v),
+            onChanged: (v) => widget.controller.setFormValue(f.name, v, typing: true),
           ),
       },
     );

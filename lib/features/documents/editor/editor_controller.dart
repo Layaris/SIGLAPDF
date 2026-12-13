@@ -173,15 +173,21 @@ class EditorController extends ChangeNotifier {
     return items.length;
   }
 
-  void setFormValue(String name, String value) {
+  /// Con [typing] (solo testo digitato) le modifiche di fila allo stesso campo sono un solo passo di
+  /// annulla; caselle e menu sono sempre un passo ciascuno.
+  void setFormValue(String name, String value, {bool typing = false}) {
     if (_formValues[name] == value) return;
-    if (_typingField != name) {
+    if (!typing || _typingField != name) {
       _record();
       _typingField = name;
     }
     _formValues = {..._formValues, name: value};
+    _typingField = typing ? name : null;
     notifyListeners();
   }
+
+  /// Fine della digitazione (es. pannello dei campi chiuso): la prossima modifica è un passo nuovo.
+  void endTyping() => _typingField = null;
 
   /// Imposta più valori in un solo passo di cronologia (autocompilazione).
   void setFormValues(Map<String, String> values) {
@@ -192,14 +198,16 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Durante un trascinamento (Ctrl+Z col mouse premuto) annulla e ripeti aspettano la fine del gesto,
+  // altrimenti il passo del gesto finirebbe sopra lo stato ripristinato.
   void undo() {
-    if (_undo.isEmpty) return;
+    if (_undo.isEmpty || _pending != null) return;
     _redo.add(_snap);
     _restore(_undo.removeLast());
   }
 
   void redo() {
-    if (_redo.isEmpty) return;
+    if (_redo.isEmpty || _pending != null) return;
     _undo.add(_snap);
     _restore(_redo.removeLast());
   }
