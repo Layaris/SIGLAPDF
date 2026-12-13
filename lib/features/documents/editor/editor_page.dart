@@ -161,8 +161,8 @@ class EditorPageState extends State<EditorPage> {
 
   void _snack(String msg) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    // Sopra la barra degli strumenti, che resta usabile.
-    ..showSnackBar(SnackBar(content: Text(msg), margin: const EdgeInsets.fromLTRB(16, 0, 16, 92)));
+    // Sopra la barra degli strumenti e i comandi dello zoom, che restano usabili.
+    ..showSnackBar(SnackBar(content: Text(msg), margin: const EdgeInsets.fromLTRB(16, 0, 16, 148)));
 
   // ---------- Inserimento elementi ----------
 
@@ -848,6 +848,7 @@ class EditorPageState extends State<EditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final phone = MediaQuery.sizeOf(context).width < 600;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
@@ -872,14 +873,22 @@ class EditorPageState extends State<EditorPage> {
             listenable: ctrl,
             builder: (context, _) => Scaffold(
               appBar: AppBar(
-                title: Text(ctrl.fileName, overflow: TextOverflow.ellipsis),
+                // Sul telefono il nome ha più spazio: niente margine prima del titolo e "Ripeti" nel menu.
+                titleSpacing: phone ? 0 : null,
+                title: Text(ctrl.fileName, overflow: TextOverflow.ellipsis, style: phone ? const TextStyle(fontSize: 17) : null),
                 actions: [
                   IconButton(tooltip: tr('Annulla|modifica'), onPressed: ctrl.canUndo ? ctrl.undo : null, icon: const Icon(Icons.undo)),
-                  IconButton(tooltip: tr('Ripeti'), onPressed: ctrl.canRedo ? ctrl.redo : null, icon: const Icon(Icons.redo)),
+                  if (!phone)
+                    IconButton(tooltip: tr('Ripeti'), onPressed: ctrl.canRedo ? ctrl.redo : null, icon: const Icon(Icons.redo)),
                   PopupMenuButton<String>(
                     tooltip: tr('Altro'),
-                    onSelected: (v) => v == 'save' ? saveTemplate() : chooseTemplate(),
+                    onSelected: (v) => switch (v) {
+                      'save' => saveTemplate(),
+                      'redo' => ctrl.redo(),
+                      _ => chooseTemplate(),
+                    },
                     itemBuilder: (_) => [
+                      if (phone) PopupMenuItem(value: 'redo', enabled: ctrl.canRedo, child: Text(tr('Ripeti'))),
                       PopupMenuItem(value: 'save', child: Text(tr('Salva come modello'))),
                       PopupMenuItem(value: 'apply', child: Text(tr('Applica un modello'))),
                     ],
@@ -887,7 +896,7 @@ class EditorPageState extends State<EditorPage> {
                   // Sul telefono solo l'icona, così resta spazio per il nome del file.
                   Padding(
                     padding: const EdgeInsets.only(right: 12),
-                    child: MediaQuery.sizeOf(context).width < 600
+                    child: phone
                         ? IconButton.filled(tooltip: tr('Esporta PDF'), onPressed: export, icon: const Icon(Icons.file_download_outlined))
                         : FilledButton(onPressed: export, child: Text(tr('Esporta PDF'))),
                   ),
@@ -1228,15 +1237,15 @@ class EditorPageState extends State<EditorPage> {
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
               shaderCallback: (r) => LinearGradient(
-                colors: const [Colors.white, Colors.white, Colors.transparent],
-                stops: [0, r.width <= 0 ? 1 : (1 - 28 / r.width).clamp(0.0, 1.0), 1],
+                colors: const [Colors.white, Colors.white, Color(0x40FFFFFF)],
+                stops: [0, r.width <= 0 ? 1 : (1 - 18 / r.width).clamp(0.0, 1.0), 1],
               ).createShader(r),
               child: ListView(
                 // Con la chiave la posizione si salva e si ripristina quando la barra ricompare.
                 key: controller == null ? null : const PageStorageKey('editor-toolbar'),
                 controller: controller,
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(8, 0, 28, 0),
+                padding: const EdgeInsets.fromLTRB(8, 0, 18, 0),
                 children: children,
               ),
             ),

@@ -37,6 +37,14 @@ class AutofillPreviewPage extends StatefulWidget {
 
 class _AutofillPreviewPageState extends State<AutofillPreviewPage> {
   late final _ctrls = [for (final p in widget.proposals) TextEditingController(text: p.value)];
+  // Prima i campi già spuntati (quelli che "Inserisci N campi" conta), poi gli altri; l'ordine resta
+  // fisso anche togliendo o mettendo la spunta.
+  late final List<int> _order = [
+    for (var i = 0; i < widget.proposals.length; i++)
+      if (widget.proposals[i].include) i,
+    for (var i = 0; i < widget.proposals.length; i++)
+      if (!widget.proposals[i].include) i,
+  ];
   late String? _profileId = widget.initialProfileId;
 
   /// Ricalcola i valori proposti con un altro profilo.
@@ -113,7 +121,7 @@ class _AutofillPreviewPageState extends State<AutofillPreviewPage> {
               Text(widget.note!, style: TextStyle(color: c.secondary, fontSize: 13)),
             ],
             const SizedBox(height: 16),
-            for (var i = 0; i < widget.proposals.length; i++) _tile(i),
+            for (final i in _order) _tile(i),
           ],
         ),
       ),

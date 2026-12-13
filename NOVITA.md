@@ -22,6 +22,11 @@ nel CHANGELOG di Layaris/DMReleases, e qui diventa "build-N".
 - Editor sul telefono: si vede il nome del file, i comandi dello zoom non coprono più il documento e gli avvisi non coprono gli strumenti
 - Impostazioni AI: link diretto per creare la chiave di ogni servizio; spessore della penna con la virgola ("3,0")
 - Firme sul computer: pagina centrata, senza il pulsante "Nuova firma" doppio
+- Firme da immagini in bianco e nero (PNG in scala di grigi): ora restano grigie e non diventano rosse; una foto senza firma dà un avviso invece di un rettangolo pieno
+- Firma scritta e firma da immagine: chiedono conferma prima di uscire senza salvare
+- Moduli compilabili: "Annulla" torna indietro di una casella alla volta
+- Editor sul telefono: nome del file più leggibile ("Ripeti" è nel menu ⋮), maniglie attaccate agli angoli degli elementi più grandi
+- "Campi trovati": in cima i campi già pronti da inserire
 - Privacy: le foto dello scanner e i PDF ricevuti con "Apri con" non restano più nella memoria dell'app
 - Se l'archivio del telefono non si apre, l'app parte lo stesso con un avviso (prima restava bianca)
 - Disegno della firma: "Annulla" annulla anche "Cancella"

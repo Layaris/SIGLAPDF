@@ -4,6 +4,7 @@ import '../../../core/app_services.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../signature_model.dart';
+import '../widgets/discard_guard.dart';
 import '../widgets/save_signature_dialog.dart';
 import 'typed_renderer.dart';
 
@@ -21,6 +22,7 @@ class _TypedSignaturePageState extends State<TypedSignaturePage> {
   final _ctrl = TextEditingController();
   late Color _color;
   bool _saving = false;
+  String _suggested = '';
 
   @override
   void didChangeDependencies() {
@@ -31,6 +33,7 @@ class _TypedSignaturePageState extends State<TypedSignaturePage> {
       final p = services.profile.value;
       final suggestion = widget.kind == SignatureKind.initials ? p.initials : p.fullName;
       if (suggestion.isNotEmpty) _ctrl.text = suggestion;
+      _suggested = _ctrl.text;
     }
   }
 
@@ -55,8 +58,17 @@ class _TypedSignaturePageState extends State<TypedSignaturePage> {
     if (mounted) Navigator.of(context).pop(true);
   }
 
+  // Conferma prima di uscire solo se l'utente ha scritto qualcosa di suo (non il nome proposto).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _ctrl,
+        builder: (context, _) => DiscardGuard(
+          dirty: !_saving && _ctrl.text.trim().isNotEmpty && _ctrl.text != _suggested,
+          child: _page(context),
+        ),
+      );
+
+  Widget _page(BuildContext context) {
     final c = AppColors.of(context);
     final isInitials = widget.kind == SignatureKind.initials;
     return Scaffold(

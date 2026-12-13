@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../services/signature_processing.dart';
 import '../../../services/temp_files.dart';
 import '../signature_model.dart';
+import '../widgets/discard_guard.dart';
 import '../widgets/save_signature_dialog.dart';
 
 /// Da dove prendere l'immagine.
@@ -149,8 +150,11 @@ class _ImportSignaturePageState extends State<ImportSignaturePage> {
     if (mounted) Navigator.of(context).pop(true);
   }
 
+  // Con una firma già ritagliata, uscire senza salvare chiede conferma.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => DiscardGuard(dirty: _result != null, child: _page(context));
+
+  Widget _page(BuildContext context) {
     final c = AppColors.of(context);
     return Scaffold(
       appBar: AppBar(

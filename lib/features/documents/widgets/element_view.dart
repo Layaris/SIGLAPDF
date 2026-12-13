@@ -172,6 +172,8 @@ class ElementView extends StatelessWidget {
 
   static const _handle = 44.0;
 
+  static double _handleInset(double height) => height >= _handle * 1.5 ? _handle / 2 : _handle - 6;
+
   void _move(DragUpdateDetails d) {
     final r = element.rect;
     onChanged(element.copyWith(rect: r.translate(d.delta.dx / pageSize.width, d.delta.dy / pageSize.height)));
@@ -239,15 +241,16 @@ class ElementView extends StatelessWidget {
             ),
           ),
           if (selected) ...[
-            // Maniglie quasi tutte fuori dal riquadro: anche gli elementi piccoli restano trascinabili.
+            // Elementi alti: maniglie centrate sugli angoli (attaccate all'elemento). Elementi bassi: quasi
+            // tutte fuori dal riquadro, così le due maniglie non si sovrappongono e l'elemento resta trascinabile.
             Positioned(
-              right: -_handle + 6,
-              top: -_handle + 6,
+              right: -_handleInset(rect.height),
+              top: -_handleInset(rect.height),
               child: _ChromeButton(icon: Icons.close, tooltip: tr('Elimina'), onTap: onDelete, color: c.danger),
             ),
             Positioned(
-              right: -_handle + 6,
-              bottom: -_handle + 6,
+              right: -_handleInset(rect.height),
+              bottom: -_handleInset(rect.height),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onPanStart: (_) => onChangeStart(),
