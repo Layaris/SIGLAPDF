@@ -157,11 +157,11 @@ List<PlacedElement> elementsFromTemplate(
 }) {
   // La firma di oggi può avere proporzioni diverse da quella usata per il modello: si tiene la larghezza
   // e la riga di base (il fondo del riquadro) e si ricalcola l'altezza, così non si deforma.
-  NormRect fit(PlacedElement e, double? aspect, {double share = 1}) {
+  NormRect fit(PlacedElement e, double? aspect) {
     final pa = pageAspects != null && e.page < pageAspects.length ? pageAspects[e.page] : null;
     if (aspect == null || aspect <= 0 || pa == null || pa <= 0) return e.rect;
     final r = e.rect;
-    final h = (r.w * pa / aspect) / share; // pa = larghezza/altezza della pagina
+    final h = r.w * pa / aspect; // pa = larghezza/altezza della pagina
     return NormRect(r.x, r.y + r.h - h, r.w, h).clamped();
   }
 

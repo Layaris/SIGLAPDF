@@ -113,13 +113,16 @@ class EditorController extends ChangeNotifier {
     return added;
   }
 
+  // I tratti a mano possono essere bassissimi (una linea orizzontale): un minimo dell'1% li deformerebbe.
+  static NormRect _clamp(PlacedElement e) => e.rect.clamped(minSize: e.type == ElementType.ink ? 0.003 : 0.01);
+
   /// Aggiunge più elementi in un solo passo di cronologia (es. "Sigla tutte le pagine").
   void addAll(List<PlacedElement> items) {
     if (items.isEmpty) return;
     _record();
     _elements = [
       ..._elements,
-      for (final e in items) e.copyWith(id: _uuid.v4(), rect: e.rect.clamped()),
+      for (final e in items) e.copyWith(id: _uuid.v4(), rect: _clamp(e)),
     ];
     _selectedId = null;
     notifyListeners();
@@ -137,7 +140,7 @@ class EditorController extends ChangeNotifier {
     if (i < 0) return;
     if (_pending == null) _record();
     final next = [..._elements];
-    next[i] = e.copyWith(rect: e.rect.clamped());
+    next[i] = e.copyWith(rect: _clamp(e));
     _elements = next;
     notifyListeners();
   }
@@ -163,11 +166,22 @@ class EditorController extends ChangeNotifier {
   }
 
   /// Duplica un elemento su tutte le altre pagine nella stessa posizione.
+  /// Su pagine di formato diverso (es. orizzontale) firme e sigle tengono la stessa misura in punti,
+  /// senza deformarsi.
   int replicateOnAllPages(PlacedElement source) {
+    final src = info.pages[source.page].visual;
+    NormRect rectOn(int p) {
+      final dst = info.pages[p].visual;
+      if (!source.keepsAspect || dst == src || dst.width <= 0 || dst.height <= 0) return source.rect;
+      final r = source.rect;
+      return NormRect(r.x, r.y, r.w * src.width / dst.width, r.h * src.height / dst.height).clamped(minSize: 0.003);
+    }
+
     final items = [
       for (var p = 0; p < pageCount; p++)
-        if (p != source.page && !_elements.any((e) => e.page == p && e.type == source.type && e.rect == source.rect))
-          source.copyWith(page: p),
+        if (p != source.page)
+          if (rectOn(p) case final r when !_elements.any((e) => e.page == p && e.type == source.type && e.rect == r))
+            source.copyWith(page: p, rect: r),
     ];
     addAll(items);
     return items.length;

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import '../core/l10n/l10n.dart';
@@ -15,15 +15,12 @@ Future<Uint8List> imagesToPdf(List<Uint8List> images, {int maxSide = 2200, int q
     doc.pageSettings.margins.all = 0;
     var added = 0;
     for (final bytes in images) {
-      final decoded = img.decodeImage(bytes);
-      if (decoded == null) continue;
-      var im = img.bakeOrientation(decoded);
-      final side = math.max(im.width, im.height);
-      if (side > maxSide) {
-        final k = maxSide / side;
-        im = img.copyResize(im, width: (im.width * k).round(), height: (im.height * k).round(), interpolation: img.Interpolation.average);
-      }
-      final jpg = Uint8List.fromList(img.encodeJpg(im, quality: quality));
+      // Decodifica e ricodifica (lente in puro Dart) in un isolate a parte sul telefono, una alla volta:
+      // l'interfaccia non si blocca e in memoria c'è una sola foto grande per volta.
+      final prepared = kIsWeb ? _prepare((bytes, maxSide, quality)) : await compute(_prepare, (bytes, maxSide, quality));
+      if (prepared == null) continue;
+      final (jpg, iw, ih) = prepared;
+      final im = Size(iw.toDouble(), ih.toDouble());
       final landscape = im.width > im.height;
       const a4 = Size(595, 842);
       final pageSize = landscape ? Size(a4.height, a4.width) : a4;
@@ -49,4 +46,18 @@ Future<Uint8List> imagesToPdf(List<Uint8List> images, {int maxSide = 2200, int q
   } finally {
     doc.dispose();
   }
+}
+
+/// Raddrizza (EXIF), riduce e ricodifica in JPEG: byte, larghezza e altezza; null se non è un'immagine.
+(Uint8List, int, int)? _prepare((Uint8List, int, int) a) {
+  final (bytes, maxSide, quality) = a;
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) return null;
+  var im = img.bakeOrientation(decoded);
+  final side = math.max(im.width, im.height);
+  if (side > maxSide) {
+    final k = maxSide / side;
+    im = img.copyResize(im, width: (im.width * k).round(), height: (im.height * k).round(), interpolation: img.Interpolation.average);
+  }
+  return (Uint8List.fromList(img.encodeJpg(im, quality: quality)), im.width, im.height);
 }

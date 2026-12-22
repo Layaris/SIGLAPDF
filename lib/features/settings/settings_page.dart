@@ -370,6 +370,21 @@ class _BackupSection extends StatelessWidget {
         subtitle: Text(tr('Elenco "Recenti" in Documenti, solo su questo dispositivo. Non va nel backup.'), style: TextStyle(color: c.secondary)),
         value: services.settings.value.keepRecents,
         onChanged: (v) async {
+          // Spegnere cancella i PDF già ricordati: si chiede prima, se ce ne sono.
+          if (!v && services.recents.all.isNotEmpty) {
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: Text(tr('Cancellare i recenti?')),
+                content: Text(tr('I PDF nell\'elenco "Recenti" verranno cancellati da questo dispositivo.')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annulla'))),
+                  TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Cancella'))),
+                ],
+              ),
+            );
+            if (ok != true) return;
+          }
           await services.settings.update((x) => x.copyWith(keepRecents: v));
           if (!v) await services.recents.clear();
         },

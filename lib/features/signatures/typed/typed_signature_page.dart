@@ -49,12 +49,17 @@ class _TypedSignaturePageState extends State<TypedSignaturePage> {
     final name = await showSaveSignatureDialog(context, kind: widget.kind, existingCount: repo.ofKind(widget.kind).length);
     if (name == null || !mounted) return;
     setState(() => _saving = true);
-    final r = await renderTypedSignature(_ctrl.text, color: _color);
-    if (r == null) {
-      if (mounted) setState(() => _saving = false);
+    try {
+      final r = await renderTypedSignature(_ctrl.text, color: _color);
+      if (r == null) throw StateError('render');
+      await repo.add(name: name, kind: widget.kind, source: SignatureSource.typed, png: r.png, width: r.width, height: r.height);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Firma non salvata. Riprova.'))));
+      }
       return;
     }
-    await repo.add(name: name, kind: widget.kind, source: SignatureSource.typed, png: r.png, width: r.width, height: r.height);
     if (mounted) Navigator.of(context).pop(true);
   }
 

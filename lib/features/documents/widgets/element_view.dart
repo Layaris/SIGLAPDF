@@ -29,7 +29,10 @@ class ElementContent extends StatelessWidget {
               SizedBox(
                 height: c.maxHeight * signedDateSplit,
                 width: c.maxWidth,
-                child: element.image == null ? null : Image.memory(element.image!, fit: BoxFit.contain, gaplessPlayback: true),
+                // In basso come nel PDF esportato (la firma sta appoggiata sopra la data).
+                child: element.image == null
+                    ? null
+                    : Image.memory(element.image!, fit: BoxFit.contain, alignment: Alignment.bottomCenter, gaplessPlayback: true),
               ),
               SizedBox(
                 height: c.maxHeight * (1 - signedDateSplit),

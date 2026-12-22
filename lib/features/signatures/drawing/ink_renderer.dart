@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -16,9 +17,10 @@ class RenderedSignature {
 Future<RenderedSignature?> renderStrokesToPng(List<InkStroke> strokes, {double pixelRatio = 3}) async {
   final bounds = strokesBounds(strokes);
   if (bounds == null || bounds.isEmpty) return null;
-  final w = (bounds.width * pixelRatio).ceil().clamp(1, 4096);
-  final h = (bounds.height * pixelRatio).ceil().clamp(1, 4096);
-  final scale = w / bounds.width;
+  // Una sola scala per i due lati (al massimo 4096 px): proporzioni giuste anche con disegni larghi.
+  final scale = math.min(pixelRatio, math.min(4096 / bounds.width, 4096 / bounds.height));
+  final w = (bounds.width * scale).ceil().clamp(1, 4096);
+  final h = (bounds.height * scale).ceil().clamp(1, 4096);
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
   paintStrokes(canvas, strokes, scale: scale, shift: -bounds.topLeft);

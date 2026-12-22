@@ -146,7 +146,13 @@ class _ImportSignaturePageState extends State<ImportSignaturePage> {
     final repo = AppScope.of(context).signatures;
     final name = await showSaveSignatureDialog(context, kind: widget.kind, existingCount: repo.ofKind(widget.kind).length);
     if (name == null || !mounted) return;
-    await repo.add(name: name, kind: widget.kind, source: SignatureSource.image, png: r.png, width: r.width, height: r.height);
+    try {
+      await repo.add(name: name, kind: widget.kind, source: SignatureSource.image, png: r.png, width: r.width, height: r.height);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Firma non salvata. Riprova.'))));
+      return;
+    }
+    // Navigator.pop non passa dalla conferma di uscita (PopScope).
     if (mounted) Navigator.of(context).pop(true);
   }
 

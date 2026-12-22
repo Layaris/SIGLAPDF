@@ -217,10 +217,17 @@ class InkDrawing extends ChangeNotifier {
   }
 
   /// Cambia il colore di tutti i tratti (scelta blu/nero dopo aver disegnato).
+  /// Anche i passi di annulla/ripeti prendono il colore nuovo, altrimenti ricomparirebbero col vecchio.
   void recolor(Color color) {
+    InkStroke re(InkStroke s) => InkStroke(s.points, width: s.width, color: color);
+    _InkOp reOp(_InkOp op) => op.stroke != null ? _InkOp.add(re(op.stroke!)) : _InkOp.clear([for (final s in op.cleared!) re(s)]);
     for (var i = 0; i < _strokes.length; i++) {
-      final s = _strokes[i];
-      _strokes[i] = InkStroke(s.points, width: s.width, color: color);
+      _strokes[i] = re(_strokes[i]);
+    }
+    for (final list in [_undo, _redo]) {
+      for (var i = 0; i < list.length; i++) {
+        list[i] = reOp(list[i]);
+      }
     }
     notifyListeners();
   }

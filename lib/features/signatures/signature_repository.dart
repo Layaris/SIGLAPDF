@@ -64,9 +64,10 @@ class SignatureRepository extends ChangeNotifier {
       createdAt: DateTime.now(),
       isDefault: makeDefault,
     );
+    // Prima si salva: se il salvataggio fallisce la firma non compare nell'elenco (e "Riprova" non fa doppioni).
+    await _store.put(s.id, s.toMap());
     _items[s.id] = s;
     notifyListeners();
-    await _store.put(s.id, s.toMap());
     return s;
   }
 

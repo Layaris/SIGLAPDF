@@ -433,14 +433,6 @@ List<DetectedField> parseAiFields(String text, {required int page, String source
   return out;
 }
 
-/// Quota di sovrapposizione di due riquadri, rispetto al più piccolo (0–1).
-double rectOverlap(NormRect a, NormRect b) {
-  final ix = (a.right < b.right ? a.right : b.right) - (a.x > b.x ? a.x : b.x);
-  final iy = (a.bottom < b.bottom ? a.bottom : b.bottom) - (a.y > b.y ? a.y : b.y);
-  if (ix <= 0 || iy <= 0) return 0;
-  final small = a.w * a.h < b.w * b.h ? a.w * a.h : b.w * b.h;
-  return small <= 0 ? 0 : ix * iy / small;
-}
 
 /// Una chiamata a un servizio: corpo JSON della risposta oppure [AiDetectionException].
 Future<Map<String, dynamic>> aiPost(http.Client client, AiAccess ai, Uint8List? png, {List<String> customLabels = const [], Duration timeout = const Duration(seconds: 90)}) async {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -115,4 +116,28 @@ Uint8List buildGenderLettersPdf() {
   final bytes = Uint8List.fromList(doc.saveSync());
   doc.dispose();
   return bytes;
+}
+
+/// PDF di una pagina con MediaBox [50 50 650 950] (origine non a zero) e "MARKER" a x 150.
+Uint8List buildOffsetMediaBoxPdf() {
+  final objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [50 50 650 950] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    '<< /Length 38 >>\nstream\nBT /F1 12 Tf 150 700 Td (MARKER) Tj ET\nendstream',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  final b = StringBuffer('%PDF-1.4\n');
+  final offsets = <int>[];
+  for (var i = 0; i < objs.length; i++) {
+    offsets.add(b.length);
+    b.write('${i + 1} 0 obj\n${objs[i]}\nendobj\n');
+  }
+  final xref = b.length;
+  b.write('xref\n0 ${objs.length + 1}\n0000000000 65535 f \n');
+  for (final o in offsets) {
+    b.write('${o.toString().padLeft(10, '0')} 00000 n \n');
+  }
+  b.write('trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n');
+  return Uint8List.fromList(latin1.encode(b.toString()));
 }

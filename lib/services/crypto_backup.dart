@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 import '../core/l10n/l10n.dart';
 
 /// Limite alle iterazioni lette da un file: un valore enorme bloccherebbe l'app prima del controllo
@@ -36,8 +36,13 @@ class CryptoBackup {
 
   List<int> _bytes(int n) => List<int>.generate(n, (_) => _random.nextInt(256));
 
-  static Future<SecretKey> _deriveKey(String password, List<int> salt, int iterations) =>
-      Pbkdf2.hmacSha256(iterations: iterations, bits: 256).deriveKeyFromPassword(password: password, nonce: salt);
+  // Il calcolo della chiave (centinaia di migliaia di passaggi) gira in un isolate a parte sul telefono:
+  // sul thread principale bloccherebbe l'interfaccia per secondi. Sul web c'è WebCrypto, veloce.
+  static Future<SecretKey> _deriveKey(String password, List<int> salt, int iterations) async {
+    if (kIsWeb) return _pbkdf2(password, salt, iterations);
+    final bytes = await compute(_deriveKeyBytes, (password, salt, iterations));
+    return SecretKey(bytes);
+  }
 
   /// Dati autenticati: i campi dell'header che non devono essere manomessi.
   static List<int> _aad(int version, int iterations, String salt) =>
@@ -170,3 +175,8 @@ class BackupMigrations {
     return {...p, 'schema': 2, 'signatures': sigs, 'profile': profile};
   }
 }
+
+Future<SecretKey> _pbkdf2(String password, List<int> salt, int iterations) =>
+    Pbkdf2.hmacSha256(iterations: iterations, bits: 256).deriveKeyFromPassword(password: password, nonce: salt);
+
+Future<List<int>> _deriveKeyBytes((String, List<int>, int) a) async => (await _pbkdf2(a.$1, a.$2, a.$3)).extractBytes();

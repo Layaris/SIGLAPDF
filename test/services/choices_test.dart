@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sigla/core/app_services.dart';
+import 'package:sigla/core/utils/pdf_coords.dart';
 import 'package:sigla/features/documents/autofill/autofill.dart';
 import 'package:sigla/features/documents/autofill/autofill_preview_page.dart';
 import 'package:sigla/features/documents/models/placed_element.dart';
@@ -75,7 +76,11 @@ void main() {
 
   testWidgets('anteprima: scelta Sì/No con i chip', (tester) async {
     final fields = await tester.runAsync(() => _detect(buildChoicesPdf()));
-    final props = buildProposals(fields!.where((f) => f.kind == FieldKind.yesNo).toList(), const Profile(), today: '');
+    // Con anche un campo di testo: prima la scelta fatta coi chip si perdeva alla conferma.
+    final props = buildProposals([
+      ...fields!.where((f) => f.kind == FieldKind.yesNo),
+      const DetectedField(page: 0, kind: FieldKind.firstName, label: 'Nome', rect: NormRect(0.1, 0.1, 0.3, 0.02), source: 'test'),
+    ], const Profile(), today: '');
     List<FillProposal>? confirmed;
     await tester.pumpWidget(wrapWithServices(
       AppServices.inMemory(),
@@ -96,5 +101,6 @@ void main() {
     await tester.tap(find.text('Inserisci 1 campo'));
     await tester.pumpAndSettle();
     expect(confirmed!.single.value, 'Sì');
+    expect(confirmed!.single.field.kind, FieldKind.yesNo);
   });
 }

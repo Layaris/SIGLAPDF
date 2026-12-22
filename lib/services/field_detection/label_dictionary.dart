@@ -25,6 +25,11 @@ class _Pattern {
 /// (non "del dichiarante/richiedente/sottoscritto", che è chi compila).
 const _altri = r"(?:del|della|dell|dei|degli|delle)\s*'?\s*(?!dichiarant|richiedent|sottoscritt|firmatari)[a-z]";
 
+/// Firma di qualcun altro: "firma del medico", "timbro e firma dell'operatore"… (non del dichiarante,
+/// del richiedente, del genitore o dell'interessato, che di solito è chi compila).
+const _altriFirma =
+    r"(?:del|della|dell|dei|degli|delle)\s*'?\s*(?!dichiarant|richiedent|sottoscritt|firmatari|genitor|interessat|candidat|studente|lavorator)[a-z]";
+
 /// Dizionario italiano e inglese delle etichette dei moduli.
 /// I testi vanno prima normalizzati con [normalizeForMatching].
 /// A parità di posizione vince la corrispondenza più lunga (vedi [findLabels]).
@@ -32,6 +37,8 @@ final List<_Pattern> _patterns = [
   // --- Bloccanti: qualificano una parola generica e la rendono "non nostra".
   _Pattern(r'(?:nome|cognome)(?:\s*e\s*(?:nome|cognome))?\s+' + _altri, null),
   _Pattern(r'(?:codice\s*fiscale|data\s*(?:di\s*)?nascita|luogo\s*(?:di\s*)?nascita)\s+' + _altri, null),
+  _Pattern(r'(?:timbro\s*e\s*)?firma\s+' + _altriFirma, null),
+  _Pattern(r'timbro\s*e\s*firma', null),
   _Pattern(r'\bdata\s*(?:di\s*|del\s*|della\s*)?(?:scadenza|rilascio|inizio|fine|decorrenza|emissione|consegna|presentazione|protocollo|assunzione|matrimonio|morte|decesso)', null),
   _Pattern(r'\bluogo\s*(?:di\s*)?(?:lavoro|rilascio|emissione)', null),
   _Pattern(r"\b(?:al|all'?|spett\.?\s*le|spettabile)\s*comune\b", null),
@@ -49,7 +56,7 @@ final List<_Pattern> _patterns = [
   _Pattern(r'\bcognome\b|last\s*name|\bsurname\b|family\s*name', FieldKind.lastName),
   _Pattern(r'\bnome\b|first\s*name|given\s*name|\bname\b', FieldKind.firstName),
   _Pattern(r'codice\s*fiscale|\bcod\s*\.?\s*fisc\b\.?|\bc\s*\.\s*f\b\.?|\bcf\b|tax\s*(?:code|id)|fiscal\s*code', FieldKind.taxCode),
-  _Pattern(r'indirizzo\s*(?:di\s*)?(?:residenza|domicilio)|\bindirizzo\b|\b(?:via|viale|piazza|piazzale|corso|largo|vicolo|strada|contrada)\b|\baddress\b|\bstreet\b', FieldKind.address),
+  _Pattern(r'indirizzo\s*(?:di\s*)?(?:residenza|domicilio)|\bindirizzo\b|\b(?:via|viale|piazza|piazzale|corso(?!\s*di\b)|largo|vicolo|strada|contrada)\b|\baddress\b|\bstreet\b', FieldKind.address),
   _Pattern(r'residente\s*(?:a|in|nel\s*comune\s*di)\b|\bresidenza\b|domicili(?:o|at[oa](?:\s*/\s*[ao])?)\s*(?:a|in)?\b|\bcomune\b|\bcitta\b|\bcity\b|\btown\b', FieldKind.city),
   _Pattern(r'\bc\.?\s*a\.?\s*p\b\.?|\bzip(?:\s*code)?\b|postal\s*code|\bpostcode\b', FieldKind.zip),
   _Pattern(r'\bprovincia\b|\bprov\b\.?|\bprovince\b|\bstate\b', FieldKind.province),
@@ -139,7 +146,9 @@ FieldKind? kindForFieldName(String name) {
     if (p.re.hasMatch(norm)) return null;
   }
   if (RegExp(r'\b(?:padre|madre|genitore|figli[oa]|minore|coniuge|alunn[oa]|delegat[oa]|delegante|tutore|bambin[oa]|studente|'
-          r'scadenza|rilascio|emissione|decorrenza)\b')
+          r'scadenza|rilascio|emissione|decorrenza|medico|funzionari[oa]?|operator[ei]?|incaricat[oa]|dirigente|responsabile|'
+          r'dipendente|azienda|ditta|societa|impresa|ente|scuola|istituto|company|business|organi[sz]ation|file|'
+          r'referente|banca|user\s*name|username|nome\s*utente)\b')
       .hasMatch(norm)) {
     return null;
   }
@@ -152,6 +161,8 @@ FieldKind? kindForFieldName(String name) {
   const priority = [
     FieldKind.email, FieldKind.phone, FieldKind.taxCode, FieldKind.birthPlaceAndDate, FieldKind.birthDate,
     FieldKind.birthProvince, FieldKind.birthPlace, FieldKind.zip, FieldKind.province, FieldKind.placeAndDate,
+    // "data_firma", "luogo_firma": la data o il luogo, non la firma.
+    FieldKind.date, FieldKind.place,
   ];
   for (final k in priority) {
     if (labels.any((l) => l.kind == k)) return k;

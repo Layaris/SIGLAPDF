@@ -48,18 +48,17 @@ class DetectedField {
 class DetectionInput {
   const DetectionInput({required this.pdf, required this.pages, this.pageIndexes, this.avoid = const [], this.extraLabels = const []});
 
-  /// Etichette dei dati personalizzati del profilo, da cercare oltre al dizionario.
-
   final Uint8List pdf;
   final List<PdfPageInfo> pages;
+
+  /// Etichette dei dati personalizzati del profilo, da cercare oltre al dizionario.
+  final List<String> extraLabels;
 
   /// Pagine da analizzare (null = tutte).
   final List<int>? pageIndexes;
 
   /// Riquadri da evitare (es. campi AcroForm già presenti), per pagina.
   final List<(int page, NormRect rect)> avoid;
-
-  final List<String> extraLabels;
 
   Iterable<int> get targetPages => pageIndexes ?? List.generate(pages.length, (i) => i);
 }
@@ -68,4 +67,13 @@ class DetectionInput {
 abstract class FieldDetector {
   String get name;
   Future<List<DetectedField>> detect(DetectionInput input);
+}
+
+/// Quota di sovrapposizione di due riquadri, rispetto al più piccolo (0–1).
+double rectOverlap(NormRect a, NormRect b) {
+  final ix = (a.right < b.right ? a.right : b.right) - (a.x > b.x ? a.x : b.x);
+  final iy = (a.bottom < b.bottom ? a.bottom : b.bottom) - (a.y > b.y ? a.y : b.y);
+  if (ix <= 0 || iy <= 0) return 0;
+  final small = a.w * a.h < b.w * b.h ? a.w * a.h : b.w * b.h;
+  return small <= 0 ? 0 : ix * iy / small;
 }

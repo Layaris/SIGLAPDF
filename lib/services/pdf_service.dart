@@ -2,6 +2,9 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:syncfusion_flutter_pdf/pdf.dart';
+// La MediaBox non è pubblica nella libreria: serve per le pagine con origine diversa da 0.
+// ignore: implementation_imports
+import 'package:syncfusion_flutter_pdf/src/pdf/implementation/pages/pdf_page.dart' show PdfPageHelper;
 
 import '../core/l10n/l10n.dart';
 import '../core/utils/pdf_coords.dart';
@@ -145,7 +148,15 @@ class PdfService {
         if (page >= 0) {
           final info = pages[page];
           // I bounds dei campi sono nello spazio non ruotato: si portano nella pagina come la vede l'utente.
-          rect = NormRect.fromRect(info.coords.unrotatedRectToVisual(f.bounds), info.visual).clamped(minSize: 0.001);
+          // Gruppo di pulsanti di scelta: il riquadro comprende tutte le voci (non solo la prima).
+          var bounds = f.bounds;
+          if (f is PdfRadioButtonListField) {
+            for (var j = 0; j < f.items.count; j++) {
+              final b = f.items[j].bounds;
+              if (!b.isEmpty) bounds = bounds.isEmpty ? b : bounds.expandToInclude(b);
+            }
+          }
+          rect = NormRect.fromRect(info.coords.unrotatedRectToVisual(bounds), info.visual).clamped(minSize: 0.001);
         }
       } catch (_) {}
       final (kind, value, options, multiline) = switch (f) {
@@ -225,6 +236,14 @@ class PdfService {
     }
   }
 
+  static double _mediaBoxLeft(PdfPage page) {
+    try {
+      return PdfPageHelper.getHelper(page).mediaBox.left;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   void _fillForm(PdfDocument doc, Map<String, String> values) {
     if (values.isEmpty) return;
     final fields = doc.form.fields;
@@ -235,7 +254,13 @@ class PdfService {
       try {
         switch (f) {
           case final PdfTextBoxField t:
-            t.text = sanitizeForStandardFont(v);
+            // Nei campi su più righe gli a capo restano (sanificati riga per riga); il testo non supera
+            // la lunghezza massima del campo (i campi a caselle traboccherebbero).
+            var text = t.multiline
+                ? v.split(RegExp(r'\r?\n')).map(sanitizeForStandardFont).join('\n')
+                : sanitizeForStandardFont(v);
+            if (t.maxLength > 0 && text.length > t.maxLength) text = text.substring(0, t.maxLength);
+            t.text = text;
           case final PdfCheckBoxField c:
             c.isChecked = v == 'true';
           case final PdfComboBoxField c:
@@ -257,6 +282,10 @@ class PdfService {
     final coords = PdfCoords(page.size, _rotationOf(page));
     final g = page.graphics;
     final state = g.save();
+    // MediaBox che non parte da x = 0 (es. [50 50 650 950]): syncfusion conta da 0 in orizzontale,
+    // senza questo spostamento firme e testi finirebbero a sinistra di mediaBox.left punti.
+    final mbLeft = _mediaBoxLeft(page);
+    if (mbLeft != 0) g.translateTransform(mbLeft, 0);
     final t = coords.visualTransform;
     if (t.angle != 0) {
       g.translateTransform(t.dx, t.dy);
@@ -274,7 +303,7 @@ class PdfService {
         final top = Rect.fromLTWH(r.left, r.top, r.width, r.height * signedDateSplit);
         final bottom = Rect.fromLTWH(r.left, top.bottom, r.width, r.height - top.height);
         if (img != null && img.isNotEmpty) {
-          // Firma centrata nella parte alta, proporzioni conservate.
+          // Firma nella parte alta, centrata in orizzontale e appoggiata sulla data (come a schermo).
           final bmp = bitmap(img);
           final ar = bmp.width / bmp.height;
           var w = top.width, h = w / ar;

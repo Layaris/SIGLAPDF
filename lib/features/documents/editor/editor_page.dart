@@ -69,6 +69,8 @@ class EditorPageState extends State<EditorPage> {
   EditorController get ctrl => widget.controller;
   late final PageRenderer _renderer = PageRenderer(ctrl.bytes, rasterizer: widget.rasterizer);
   final _scroll = ScrollController();
+  // Scorrimento orizzontale quando la pagina ingrandita è più larga dello schermo.
+  final _hScroll = ScrollController();
 
   /// La barra strumenti ricorda dove l'avevi fatta scorrere (anche dopo la barra di selezione).
   final _toolbarScroll = ScrollController();
@@ -105,6 +107,7 @@ class EditorPageState extends State<EditorPage> {
   void dispose() {
     _renderer.dispose();
     _scroll.dispose();
+    _hScroll.dispose();
     _toolbarScroll.dispose();
     ctrl.dispose();
     super.dispose();
@@ -138,7 +141,13 @@ class EditorPageState extends State<EditorPage> {
     final viewTop = _scroll.offset, viewBottom = viewTop + _scroll.position.viewportDimension;
     final visTop = viewTop.clamp(top, top + h), visBottom = viewBottom.clamp(top, top + h);
     final cy = ((visTop + visBottom) / 2 - top) / h;
-    return Offset(0.5, cy.isNaN ? 0.5 : cy.clamp(0.1, 0.9));
+    // Con lo zoom la pagina può essere scorsa in orizzontale: anche il centro orizzontale è quello visibile.
+    var cx = 0.5;
+    if (_hScroll.hasClients && _pageWidth > 0) {
+      final left = _hScroll.offset - _gap, width = _hScroll.position.viewportDimension;
+      cx = ((left + width / 2) / _pageWidth).clamp(0.1, 0.9);
+    }
+    return Offset(cx, cy.isNaN ? 0.5 : cy.clamp(0.1, 0.9));
   }
 
   ElementFactory _factory(int page) => ElementFactory(ctrl.info.pages[page].visual);
@@ -158,6 +167,11 @@ class EditorPageState extends State<EditorPage> {
   }
 
   int get _inkColor => InkColors.fromName(AppScope.of(context).settings.value.inkColor).toARGB32();
+
+  void _deleteSelected() {
+    final s = ctrl.selectedId;
+    if (s != null) ctrl.remove(s);
+  }
 
   void _snack(String msg) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -862,10 +876,10 @@ class EditorPageState extends State<EditorPage> {
           const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): ctrl.undo,
           const SingleActivator(LogicalKeyboardKey.keyY, control: true): ctrl.redo,
           const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true): ctrl.redo,
-          const SingleActivator(LogicalKeyboardKey.delete): () {
-            final s = ctrl.selectedId;
-            if (s != null) ctrl.remove(s);
-          },
+          const SingleActivator(LogicalKeyboardKey.delete): _deleteSelected,
+          // Sul Mac il tasto "cancella" è Backspace; Esc toglie la selezione.
+          const SingleActivator(LogicalKeyboardKey.backspace): _deleteSelected,
+          const SingleActivator(LogicalKeyboardKey.escape): () => ctrl.select(null),
         },
         child: Focus(
           autofocus: true,
@@ -1040,6 +1054,7 @@ class EditorPageState extends State<EditorPage> {
                       color: c.paper,
                       child: totalWidth > constraints.maxWidth
                           ? SingleChildScrollView(
+                              controller: _hScroll,
                               scrollDirection: Axis.horizontal,
                               child: SizedBox(width: totalWidth, child: list),
                             )

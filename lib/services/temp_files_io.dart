@@ -4,6 +4,8 @@ import 'dart:io';
 /// dell'utente, anche se un'altra app ("Apri con" da un file manager) passasse il percorso originale.
 bool isAppPrivatePath(String path, {String? tempDir}) {
   final p = path.replaceAll('\\', '/');
+  // Niente "..": "/data/.../it.sigla.sigla/../altra.app/file" sembrerebbe privato ma non lo è.
+  if (p.split('/').contains('..')) return false;
   final tmp = (tempDir ?? Directory.systemTemp.path).replaceAll('\\', '/');
   return p.contains('/it.sigla.sigla/') || (tmp.isNotEmpty && p.startsWith(tmp));
 }

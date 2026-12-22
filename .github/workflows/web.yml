@@ -65,6 +65,8 @@ jobs:
       - if: steps.secret.outputs.pronto == 'true'
         run: flutter pub get
       - if: steps.secret.outputs.pronto == 'true'
+        run: flutter analyze
+      - if: steps.secret.outputs.pronto == 'true'
         run: flutter test
       - name: Build web (con service worker per l'uso senza internet)
         if: steps.secret.outputs.pronto == 'true'

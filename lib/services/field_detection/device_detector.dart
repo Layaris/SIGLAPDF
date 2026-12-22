@@ -77,7 +77,12 @@ class DeviceFieldDetector implements FieldDetector {
         out.addAll(await _ocrPage(engine, input, p));
       }
     }
-    return out.where((f) => !input.avoid.any((a) => a.$1 == f.page && _overlaps(a.$2.toRect(const Size(1, 1)), f.rect.toRect(const Size(1, 1))))).toList();
+    // Due proposte quasi sullo stesso riquadro (righe spezzate dall'OCR): resta la prima.
+    final unique = <DetectedField>[];
+    for (final f in out) {
+      if (!unique.any((u) => u.page == f.page && rectOverlap(u.rect, f.rect) > 0.6)) unique.add(f);
+    }
+    return unique.where((f) => !input.avoid.any((a) => a.$1 == f.page && _overlaps(a.$2.toRect(const Size(1, 1)), f.rect.toRect(const Size(1, 1))))).toList();
   }
 
   /// Lato lungo massimo dell'immagine per l'OCR: un A4 a 200 dpi è ~2300 px; le pagine più grandi

@@ -45,6 +45,17 @@ Future<List<String>> _included(String line) async =>
     [for (final p in await _proposals(line)) if (p.include) '${p.field.kind.name}=${p.value}'];
 
 void main() {
+  test('firme di altri (medico, funzionario, timbro e firma) non ricevono la firma di chi compila', () {
+    for (final t in ['Timbro e firma del medico', "Firma dell'operatore", 'Firma del funzionario ricevente']) {
+      final labels = findLabels(normalizeForMatching(t));
+      expect(labels.where((l) => l.kind == FieldKind.signature), isEmpty, reason: t);
+    }
+    for (final t in ['Firma del dichiarante', 'Firma', 'Firma del genitore']) {
+      expect(findLabels(normalizeForMatching(t)).map((l) => l.kind), contains(FieldKind.signature), reason: t);
+    }
+    expect(findLabels(normalizeForMatching('Iscritto al corso di laurea:')).map((l) => l.kind), isNot(contains(FieldKind.address)));
+  });
+
   test('nomi di altre persone e date diverse non ricevono i dati di chi compila', () async {
     expect(await _included('Nome del padre ______________________________'), isEmpty);
     expect(await _included("Cognome e nome dell'alunno/a ____________________"), isEmpty);
@@ -103,6 +114,12 @@ void main() {
     expect(kindForFieldName('cognome_nome'), FieldKind.lastFirstName);
     expect(kindForFieldName('nomeCognome'), FieldKind.fullName);
     expect(kindForFieldName('nome_padre'), isNull);
+    // Campi di aziende o di altre persone: niente dati del profilo.
+    for (final n in ['nome_azienda', 'CompanyName', 'indirizzo_azienda', 'cap_azienda', 'firma_medico', 'UserName', 'nome_file']) {
+      expect(kindForFieldName(n), isNull, reason: n);
+    }
+    expect(kindForFieldName('data_firma'), FieldKind.date);
+    expect(kindForFieldName('email_utente'), FieldKind.email);
     expect(kindForFieldName('data_scadenza'), isNull);
     expect(kindForFieldName('codfisc'), FieldKind.taxCode);
     expect(kindForFieldName('codiceFiscale'), FieldKind.taxCode);

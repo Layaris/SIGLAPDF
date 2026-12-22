@@ -27,12 +27,38 @@ List<DetectedField> detectFieldsInLines(
   List<String> extraLabels = const [],
 }) =>
     const LocalTextFieldDetector()._detectOnLines(
-      lines.map(_Line.fromWords).whereType<_Line>().toList(),
+      mergeSameRowLines(lines).map(_Line.fromWords).whereType<_Line>().toList(),
       info,
       page,
       source: source,
       extraLabels: extraLabels,
     );
+
+/// Unisce le "righe" che stanno sulla stessa riga visiva (sovrapposte in verticale per più di metà
+/// altezza e affiancate): l'OCR e certi PDF a tabella separano "Nome: ___" e "Cognome: ___", e lo spazio
+/// da compilare di "Nome" finirebbe sopra "Cognome".
+List<List<WordBox>> mergeSameRowLines(List<List<WordBox>> lines) {
+  Rect? boundsOf(List<WordBox> l) => l.isEmpty ? null : l.map((w) => w.rect).reduce((a, b) => a.expandToInclude(b));
+  final rows = <(Rect, List<WordBox>)>[];
+  for (final l in lines) {
+    final b = boundsOf(l);
+    if (b == null) continue;
+    final i = rows.indexWhere((r) {
+      final overlapY = math.min(r.$1.bottom, b.bottom) - math.max(r.$1.top, b.top);
+      final minH = math.min(r.$1.height, b.height);
+      final overlapX = math.min(r.$1.right, b.right) - math.max(r.$1.left, b.left);
+      return minH > 0 && overlapY > minH * 0.5 && overlapX <= 0;
+    });
+    if (i < 0) {
+      rows.add((b, [...l]));
+    } else {
+      rows[i] = (rows[i].$1.expandToInclude(b), [...rows[i].$2, ...l]);
+    }
+  }
+  return [
+    for (final r in rows) r.$2..sort((a, b) => a.rect.left.compareTo(b.rect.left)),
+  ];
+}
 
 /// Righe di parole in coordinate visive estratte dal testo di una pagina PDF (syncfusion).
 List<List<WordBox>> pdfTextLines(PdfTextExtractor extractor, int page, PdfCoords coords) {
@@ -117,7 +143,8 @@ class LocalTextFieldDetector implements FieldDetector {
 
     for (var li = 0; li < lines.length; li++) {
       final line = lines[li];
-      out.addAll(_choices(line, size, page, source));
+      final choices = _choices(line, size, page, source);
+      out.addAll(choices);
       final labels = findLabels(line.norm, extra: extraLabels);
       if (labels.isEmpty) continue;
       final h = line.bounds.height;
@@ -150,7 +177,8 @@ class LocalTextFieldDetector implements FieldDetector {
             box = _below(lines, li, line.chars[label.start].rect.left, size, rightLimit);
           }
         }
-        if (label.kind.isChoice) continue; // le scelte si gestiscono con le caselle (sotto)
+        // Le scelte si gestiscono con le caselle; senza caselle ("Sesso (M/F): ____") si scrive sulla linea.
+        if (label.kind.isChoice && choices.isNotEmpty) continue;
         if (box == null || box.width < h * 1.5) continue;
         final labelText = line.text.substring(label.start, label.end).replaceAll(RegExp(r'\s+'), ' ').trim();
         out.add(DetectedField(
@@ -225,7 +253,11 @@ class LocalTextFieldDetector implements FieldDetector {
     if (opts.isEmpty) {
       // "Sesso: M F" o "Sesso M/F": lettere sole dopo l'etichetta.
       final g = RegExp(r'\b(?:sesso|gender|sex)\b').firstMatch(line.norm);
-      if (g != null) {
+      // "Sesso (M/F): ______": le lettere spiegano cosa scrivere sulla linea, non sono caselle.
+      final explained = g != null &&
+          (RegExp(r'^\W*\(\s*[mf]\s*/\s*[mf]\s*\)').hasMatch(line.norm.substring(g.end)) ||
+              RegExp(r'_{3,}|\.{4,}').hasMatch(line.norm.substring(g.end)));
+      if (g != null && !explained) {
         for (final w in RegExp(r'\b([mf])\b').allMatches(line.norm.substring(g.end))) {
           final i = g.end + w.start;
           final r = line.chars[i].rect;

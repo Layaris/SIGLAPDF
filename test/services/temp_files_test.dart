@@ -7,6 +7,7 @@ void main() {
   test('si cancellano solo file nelle cartelle private di Sigla', () async {
     expect(isAppPrivatePath('/data/user/0/it.sigla.sigla/cache/doc.pdf', tempDir: '/data/user/0/it.sigla.sigla/cache'), isTrue);
     expect(isAppPrivatePath('/storage/emulated/0/Android/data/it.sigla.sigla/files/Pictures/scan1.jpg', tempDir: '/x'), isTrue);
+    expect(isAppPrivatePath('/data/user/0/it.sigla.sigla/../altra.app/file.pdf', tempDir: '/x'), isFalse);
     expect(isAppPrivatePath('/storage/emulated/0/Download/contratto.pdf', tempDir: '/data/user/0/it.sigla.sigla/cache'), isFalse,
         reason: 'un file dell\'utente non si tocca');
     // File temporaneo vero: viene cancellato.

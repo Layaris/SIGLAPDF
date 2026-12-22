@@ -69,6 +69,20 @@ void main() {
     expect(latin1.decode(out, allowInvalid: true), contains('/Image'));
   });
 
+  test('MediaBox che non parte da 0: il testo va dove l\'utente l\'ha messo', () async {
+    // Pagina 600×900 con origine in (50, 50); "MARKER" a 100 punti dal bordo sinistro visibile.
+    final out = await service.export(buildOffsetMediaBoxPdf(), elements: [
+      // A metà pagina in orizzontale: 300 punti dal bordo sinistro, cioè 200 a destra di MARKER.
+      const PlacedElement(id: 't', type: ElementType.text, page: 0, rect: NormRect(0.5, 0.5, 0.3, 0.03), text: 'NUOVO'),
+    ]);
+    final doc = PdfDocument(inputBytes: out);
+    final lines = PdfTextExtractor(doc).extractTextLines(startPageIndex: 0, endPageIndex: 0);
+    final marker = lines.firstWhere((l) => l.text.contains('MARKER')).bounds;
+    final nuovo = lines.firstWhere((l) => l.text.contains('NUOVO')).bounds;
+    expect(nuovo.left - marker.left, closeTo(200, 4), reason: 'marker $marker, nuovo $nuovo');
+    doc.dispose();
+  });
+
   test('pagina ruotata: il testo finisce nella posizione visiva giusta', () async {
     final src = buildFormPdf();
     final out = await service.export(src, elements: [

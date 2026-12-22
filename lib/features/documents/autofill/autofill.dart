@@ -19,7 +19,8 @@ class FillProposal {
   bool include;
 
   bool get isSignature => field.kind == FieldKind.signature;
-  bool get isChoice => field.kind.isChoice;
+  // Un campo "sesso" senza caselle (es. "Sesso (M/F): ____") si compila come testo.
+  bool get isChoice => field.kind.isChoice && field.options.isNotEmpty;
 }
 
 /// Opzione proposta per un campo a scelta: quella che corrisponde a [value] (es. "M"), se c'è.
@@ -46,7 +47,7 @@ String stripStreetType(String label, String value) {
 /// Valore proposto per un campo con un profilo: tipo di dato, opzione da spuntare, dati personalizzati.
 String proposalValue(DetectedField f, Profile profile, {required String today}) {
   var v = f.kind.proposedValue(profile, today: today);
-  if (f.kind.isChoice) v = matchChoice(f, v);
+  if (f.kind.isChoice && f.options.isNotEmpty) v = matchChoice(f, v);
   if (f.kind == FieldKind.address) v = stripStreetType(f.label, v);
   if (f.kind == FieldKind.custom) {
     final key = customKeyId(f.label);

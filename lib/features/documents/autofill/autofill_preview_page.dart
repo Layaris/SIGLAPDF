@@ -75,8 +75,11 @@ class _AutofillPreviewPageState extends State<AutofillPreviewPage> {
   int get _count => widget.proposals.where((p) => p.include && (p.isSignature ? widget.hasSignature : p.value.trim().isNotEmpty)).length;
 
   void _confirm() {
+    // Solo i campi di testo prendono il valore dal riquadro: le scelte (Sì/No, M/F) lo hanno già
+    // dai pulsanti, e il riquadro di quelle è rimasto al valore iniziale.
     for (var i = 0; i < widget.proposals.length; i++) {
-      widget.proposals[i].value = _ctrls[i].text;
+      final p = widget.proposals[i];
+      if (!p.isChoice && !p.isSignature) p.value = _ctrls[i].text;
     }
     Navigator.of(context).pop(widget.proposals.where((p) => p.include).toList());
   }

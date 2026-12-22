@@ -159,6 +159,7 @@ const Map<String, String> stringsEn = {
   'Già presente su tutte le pagine': 'Already on every page',
   'Copiato su {0} pagine': 'Copied to {0} pages',
   'Elimina': 'Delete',
+  'I PDF nell\'elenco "Recenti" verranno cancellati da questo dispositivo.': 'The PDFs in the "Recent" list will be deleted from this device.',
   'Firma non salvata. Riprova.': 'Signature not saved. Try again.',
   'Crea una chiave su {0}': 'Create a key on {0}',
   'Eliminare la firma?': 'Discard the signature?',

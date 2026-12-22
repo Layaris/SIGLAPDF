@@ -27,6 +27,16 @@ nel CHANGELOG di Layaris/DMReleases, e qui diventa "build-N".
 - Moduli compilabili: "Annulla" torna indietro di una casella alla volta
 - Editor sul telefono: nome del file più leggibile ("Ripeti" è nel menu ⋮), maniglie attaccate agli angoli degli elementi più grandi
 - "Campi trovati": in cima i campi già pronti da inserire
+- "Campi trovati": la scelta Sì/No o M/F che tocchi ora resta (prima, con altri campi nell'elenco, si perdeva)
+- La tua firma non viene più proposta negli spazi di altri ("Firma del medico", "Timbro e firma dell'operatore")
+- Moduli compilabili: "Dal profilo" non scrive più i tuoi dati nei campi dell'azienda o del referente; "data_firma" riceve la data
+- PDF con margini insoliti: firme e testi ora finiscono esattamente dove li metti
+- Campi su più righe: gli a capo restano; i campi a caselle non traboccano
+- "Sesso (M/F): ____" si compila scrivendo M o F sulla linea
+- "Sigla tutte" non deforma la sigla sulle pagine orizzontali; i tratti di penna sottili non si allargano
+- Backup e "Da immagini" non bloccano più l'app mentre lavorano (telefono)
+- Tastiera nell'editor: Backspace elimina l'elemento scelto, Esc toglie la selezione
+- Spegnendo "Ricorda i PDF esportati" l'app chiede conferma prima di cancellarli
 - Privacy: le foto dello scanner e i PDF ricevuti con "Apri con" non restano più nella memoria dell'app
 - Se l'archivio del telefono non si apre, l'app parte lo stesso con un avviso (prima restava bianca)
 - Disegno della firma: "Annulla" annulla anche "Cancella"
