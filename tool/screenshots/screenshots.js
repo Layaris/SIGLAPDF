@@ -64,7 +64,7 @@ async function shot(p, name) {
   for (const [k, v] of Object.entries(PROFILO)) await L.typeInto(p, k, v);
   await L.tap(p, 'F', { exact: true });
   await L.scrollTop(p);
-  await L.tap(p, 'Profilo', { exact: true, nth: 0 }); // chip "+ Profilo" (la scheda in basso viene dopo)
+  await L.tap(p, 'Nuovo profilo', { exact: true }); // chip per aggiungere un profilo
   await p.keyboard.type('Mamma'); await p.keyboard.press('Enter'); await p.waitForTimeout(1000);
   await L.typeInto(p, 'Nome', 'Anna'); await L.typeInto(p, 'Cognome', 'Ferraresi');
   await L.scrollTop(p);
