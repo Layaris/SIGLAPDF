@@ -150,10 +150,26 @@ Future<void> importBackupFlow(BuildContext context) async {
       content: Text(
         tr('Unisci aggiunge le firme mancanti e completa i campi vuoti del profilo.\nSostituisci cancella firme, profilo e impostazioni di questo dispositivo e usa quelli del backup.'),
       ),
+      // Pulsanti uno sotto l'altro, larghi uguali: il consigliato in alto, quello che cancella in rosso.
+      actionsOverflowDirection: VerticalDirection.down,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Annulla'))),
-        OutlinedButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Sostituisci'))),
-        FilledButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Unisci'))),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Unisci (consigliato)'))),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+                side: BorderSide(color: Theme.of(context).colorScheme.error),
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(tr('Sostituisci…')),
+            ),
+            const SizedBox(height: 4),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Annulla'))),
+          ],
+        ),
       ],
     ),
   );

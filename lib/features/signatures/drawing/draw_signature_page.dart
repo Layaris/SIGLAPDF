@@ -136,7 +136,8 @@ class _DrawSignaturePageState extends State<DrawSignaturePage> {
                 // L'area si adatta allo schermo: alta abbastanza anche sul telefono.
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    final w = box.maxWidth;
+                    // Sul computer l'area non occupa tutta la finestra: una firma enorme col mouse è innaturale.
+                    final w = box.maxWidth > 720 ? 720.0 : box.maxWidth;
                     final ideal = w / (isInitials ? 1.2 : 1.5);
                     // Mai più alta dello spazio disponibile (clamp fallirebbe se maxHeight < 160).
                     final h = ideal < 160 ? (box.maxHeight < 160 ? box.maxHeight : 160.0) : (ideal > box.maxHeight ? box.maxHeight : ideal);
@@ -304,14 +305,24 @@ class _ColorDot extends StatelessWidget {
         child: SizedBox(
           width: 48,
           height: 48,
+          // Anello sempre visibile (il nero si vede anche sul tema scuro); scelto: anello d'accento
+          // staccato dal pallino e spunta bianca dentro.
           child: Center(
             child: Container(
-              width: 28,
-              height: 28,
+              width: 36,
+              height: 36,
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: color,
                 shape: BoxShape.circle,
-                border: Border.all(color: selected ? c.accent : c.line, width: selected ? 3 : 1),
+                border: Border.all(color: selected ? c.accent : Colors.transparent, width: 2),
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.control, width: 1.5),
+                ),
+                child: selected ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
               ),
             ),
           ),

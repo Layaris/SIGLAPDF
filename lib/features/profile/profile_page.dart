@@ -8,6 +8,8 @@ import 'package:intl/intl.dart';
 import '../../core/app_services.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/danger_button.dart';
+import '../../core/widgets/framed_app_bar.dart';
 import '../../core/widgets/page_frame.dart';
 import 'profile_model.dart';
 import 'profile_repository.dart';
@@ -112,18 +114,18 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _profileAction(String a) async {
     final current = _repo.active;
     if (a == 'rename') {
-      final n = await _askName(title: tr('Rinomina profilo'), initial: current.label);
+      final n = await _askName(title: tr('Rinomina profilo'), initial: current.displayLabel);
       if (n != null) await _repo.renameProfile(current.id, n);
       setState(() {});
     } else if (a == 'delete') {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(tr('Eliminare "{0}"?', [current.label])),
+          title: Text(tr('Eliminare "{0}"?', [current.displayLabel])),
           content: Text(tr('I dati di questo profilo verranno cancellati.')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Annulla'))),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Elimina'))),
+            DangerButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Elimina'))),
           ],
         ),
       );
@@ -141,12 +143,12 @@ class _ProfilePageState extends State<ProfilePage> {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
-                label: Text(p.label),
+                label: Text(p.displayLabel),
                 selected: p.id == _repo.activeId,
                 onSelected: (_) => _switchTo(p.id),
               ),
             ),
-          ActionChip(avatar: const Icon(Icons.add, size: 18), label: Text(tr('Profilo')), onPressed: _addProfile),
+          ActionChip(avatar: const Icon(Icons.add, size: 18), label: Text(tr('Nuovo profilo')), onPressed: _addProfile),
         ],
       ),
     );
@@ -161,10 +163,11 @@ class _ProfilePageState extends State<ProfilePage> {
           Text(tr('Sesso'), style: TextStyle(color: AppColors.of(context).secondary)),
           const SizedBox(width: 16),
           SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'M', label: Text('M')),
-              ButtonSegment(value: 'F', label: Text('F')),
-              ButtonSegment(value: '', label: Text('—')),
+            segments: [
+              const ButtonSegment(value: 'M', label: Text('M')),
+              const ButtonSegment(value: 'F', label: Text('F')),
+              // "—" = non indicato: lo dicono il suggerimento e il lettore dello schermo.
+              ButtonSegment(value: '', label: Semantics(label: tr('Non indicato'), child: const ExcludeSemantics(child: Text('—'))), tooltip: tr('Non indicato')),
             ],
             selected: {g == 'M' || g == 'F' ? g : ''},
             showSelectedIcon: false,
@@ -294,7 +297,7 @@ class _ProfilePageState extends State<ProfilePage> {
               width: 56,
               height: 56,
               alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: c.accent.withValues(alpha: 0.12)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: c.accentContainer),
               child: initials.isEmpty
                   ? Icon(Icons.person_outline, color: c.accent)
                   : Text(initials, style: TextStyle(color: c.accent, fontSize: 20, fontWeight: FontWeight.w700)),
@@ -304,7 +307,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name.isEmpty ? _repo.active.label : name, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(name.isEmpty ? _repo.active.displayLabel : name, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
                   Text(
                     filled == total ? tr('Profilo completo') : tr('{0} di {1} dati compilati', [filled, total]),
@@ -335,9 +338,20 @@ class _ProfilePageState extends State<ProfilePage> {
     final cf = _fields[ProfileField.taxCode]!.text.trim();
     final cfWarning = cf.isNotEmpty && !RegExp(r'^[A-Z0-9]{16}$').hasMatch(cf.toUpperCase());
     return Scaffold(
-      appBar: AppBar(
+      appBar: FramedAppBar(
+        maxWidth: 720,
         title: Text(tr('Profilo')),
         actions: [
+          // "Salvato" compare e sparisce prima del menu, senza spostarlo.
+          AnimatedOpacity(
+            opacity: _savedHint ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
+            child: Row(children: [
+              Icon(Icons.check, size: 18, color: c.success),
+              const SizedBox(width: 4),
+              Text(tr('Salvato'), style: TextStyle(color: c.success)),
+            ]),
+          ),
           PopupMenuButton<String>(
             tooltip: tr('Opzioni del profilo'),
             onSelected: _profileAction,
@@ -346,15 +360,7 @@ class _ProfilePageState extends State<ProfilePage> {
               if (_repo.profiles.length > 1) PopupMenuItem(value: 'delete', child: Text(tr('Elimina profilo'))),
             ],
           ),
-          if (_savedHint)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Row(children: [
-                Icon(Icons.check, size: 18, color: c.success),
-                const SizedBox(width: 4),
-                Text(tr('Salvato'), style: TextStyle(color: c.success)),
-              ]),
-            ),
+          const SizedBox(width: 4),
         ],
       ),
       body: PageFrame(

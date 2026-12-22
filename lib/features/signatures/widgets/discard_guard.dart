@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/widgets/danger_button.dart';
 
 /// Chiede conferma prima di chiudere una pagina con una firma non salvata
 /// (tasto indietro, gesto o freccia nella barra).
@@ -25,7 +26,7 @@ class DiscardGuard extends StatelessWidget {
             content: Text(tr('Non l\'hai ancora salvata.')),
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Continua'))),
-              TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Elimina'))),
+              DangerButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Elimina'))),
             ],
           ),
         );

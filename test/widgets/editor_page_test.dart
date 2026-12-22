@@ -132,7 +132,7 @@ void main() {
     final page = _editor(buildPlainPdf(pages: 3));
     await tester.pumpWidget(wrapWithServices(services, page));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sigla tutte'));
+    await tapTool(tester, find.text('Sigla tutte'));
     await tester.pumpAndSettle();
     expect(page.controller.elements.where((e) => e.type == ElementType.initials), hasLength(3));
     expect(find.text('Sigla aggiunta su 3 pagine'), findsOneWidget);

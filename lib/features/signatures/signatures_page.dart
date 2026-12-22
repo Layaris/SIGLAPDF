@@ -4,6 +4,7 @@ import '../../core/app_services.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/framed_app_bar.dart';
 import '../../core/widgets/ink_illustrations.dart';
 import '../../core/widgets/page_frame.dart';
 import 'new_signature_sheet.dart';
@@ -29,7 +30,7 @@ class SignaturesPage extends StatelessWidget {
 
   Widget _scaffold(BuildContext context, SignatureRepository repo) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Firme'))),
+      appBar: FramedAppBar(title: Text(tr('Firme')), maxWidth: 1040),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) {
@@ -40,12 +41,13 @@ class SignaturesPage extends StatelessWidget {
                 width: 260,
                 height: 120,
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                // Foglio bianco con ombra e ghirigoro nel blu dell'inchiostro (anche nel tema scuro).
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.of(context).line),
+                  boxShadow: paperShadow(context),
                 ),
-                child: const SignatureFlourish(),
+                child: const SignatureFlourish(color: InkColors.blue),
               ),
               title: tr('Crea la tua firma'),
               message: tr('Disegnala, importala da una foto o scrivila. Resta solo su questo dispositivo.'),
@@ -79,7 +81,8 @@ class _Library extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final columns = width >= 1100 ? 3 : (width >= 640 ? 2 : 1);
     final sections = [
-      (SignatureKind.signature, tr('Firme'), repo.ofKind(SignatureKind.signature)),
+      // Non "Firme" come il titolo della pagina, che sarebbe ripetuto.
+      (SignatureKind.signature, tr('Le tue firme'), repo.ofKind(SignatureKind.signature)),
       (SignatureKind.initials, tr('Sigle'), repo.ofKind(SignatureKind.initials)),
     ];
     return CustomScrollView(
@@ -116,11 +119,12 @@ class _Library extends StatelessWidget {
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverGrid(
+                // Schede più basse sul telefono (se ne vedono di più); le sigle, piccole, due per riga.
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
+                  crossAxisCount: kind == SignatureKind.initials && columns == 1 ? 2 : columns,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  mainAxisExtent: kind == SignatureKind.initials ? 200 : 230,
+                  mainAxisExtent: columns == 1 ? (kind == SignatureKind.initials ? 150 : 180) : (kind == SignatureKind.initials ? 200 : 230),
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, i) => SignatureCard(signature: items[i], repo: repo),
@@ -198,7 +202,7 @@ class SignatureCard extends StatelessWidget {
                     margin: const EdgeInsets.only(left: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: c.success.withValues(alpha: 0.10),
+                      color: c.successContainer,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(

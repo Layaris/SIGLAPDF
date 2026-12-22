@@ -40,7 +40,7 @@ void main() {
     await services.profile.save(const Profile(values: {ProfileField.firstName: 'Mario'}));
     await tester.pumpWidget(wrapWithServices(services, const ProfilePage()));
     expect(find.widgetWithText(ChoiceChip, 'Io'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ActionChip, 'Profilo'));
+    await tester.tap(find.widgetWithText(ActionChip, 'Nuovo profilo'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Mamma');
     await tester.tap(find.widgetWithText(FilledButton, 'Salva'));
@@ -111,7 +111,7 @@ void main() {
     await services.profile.save(const Profile(values: {ProfileField.firstName: 'Anna', ProfileField.lastName: 'Verdi'}));
     final page = await pumpEditor(tester, services, form: true);
     expect(find.bySemanticsLabel('Campo nome'), findsOneWidget);
-    await tester.tap(find.text('Campi'));
+    await tapTool(tester, find.textContaining('Campi ('));
     await tester.pumpAndSettle();
     expect(find.text('Campi del modulo'), findsOneWidget);
     await tester.tap(find.text('Dal profilo'));
@@ -131,7 +131,7 @@ void main() {
     final services = AppServices.inMemory();
     await services.profile.save(const Profile(values: {ProfileField.email: 'a@b.it'}));
     final page = await pumpEditor(tester, services);
-    await tester.tap(find.text('Dati profilo'));
+    await tapTool(tester, find.text('Dati profilo'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('a@b.it'));
     await tester.pumpAndSettle();

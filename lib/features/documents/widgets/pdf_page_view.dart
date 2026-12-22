@@ -76,7 +76,8 @@ class _PdfPageImageState extends State<PdfPageImage> {
       _ensure(constraints.maxWidth);
       final img = _image;
       return DecoratedBox(
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: c.line)),
+        // Foglio di carta: bianco con ombra morbida, staccato dallo sfondo incassato dell'editor.
+        decoration: BoxDecoration(color: Colors.white, boxShadow: paperShadow(context)),
         child: img == null && _failed
             ? Center(
                 child: Column(

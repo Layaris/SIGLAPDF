@@ -205,6 +205,18 @@ Quando aggiungi o cambi qualcosa che l'utente vede:
   dopo); `AiFieldDetector.close()`. Service worker: all'installazione riscarica anche i file della versione
   vecchia fuori elenco (canvaskit), non si attiva senza rete né con più schede aperte, con una versione in
   attesa la pagina viene dalla copia. `l10n_test` fallisce anche per traduzioni non più usate.
+- **Grafica "inchiostro su carta calda"** (22 dic 2026): palette in `AppColors` (paper #F4F2ED, sunken per il
+  fondo dell'editor, accentContainer per voci scelte e pulsanti secondari, successContainer/dangerContainer),
+  `AppColors.page` (= chiaro) per ciò che si disegna sopra la pagina bianca, `paperShadow` solo su pagine,
+  miniature e anteprime; `core/theme/tokens.dart` (Radii, Space). Pulsanti a pillola, dialoghi e fogli con raggio
+  24, fogli larghi al massimo 640. `FramedAppBar` allinea il titolo alla colonna di `PageFrame`; da 1100 px
+  `NavigationDrawer` fisso con marchio in Great Vibes, tra 720 e 1100 `NavigationRail`. Editor: `_bar` con azione
+  fissa a destra ("Fatto"), `_ToolButton(selected/swatch/danger)`, `_PillTool` per Compila/Campi, gruppi con
+  `_ToolDivider`, `AnimatedSwitcher` tra le barre. `DangerButton`/`confirmDanger` per ogni cancellazione.
+  Nei test gli strumenti fuori vista si toccano con `tapTool` (`test/test_helpers.dart`).
+- **Audit Opus (22 dic 2026)**: MediaBox con origine ≠ 0 (traslazione prima di disegnare, `PdfPageHelper`),
+  a capo e `maxLength` nei campi, righe affiancate unite (`mergeSameRowLines`), firme di altri e campi
+  aziendali esclusi dal dizionario, PBKDF2 e immagini→PDF in `compute`, firme salvate prima di comparire.
 - **Web app senza internet** (18 nov 2026): il service worker di Flutter 3.47 è deprecato e si cancella da
   solo, quindi `web/sigla_sw.js` è scritto a mano (vedi `docs/ARCHITECTURE.md`). Build sempre con
   `./tool/build_web.sh [N]` (scrive numero di build ed elenco file nel service worker; senza, la versione
@@ -263,7 +275,7 @@ Quando aggiungi o cambi qualcosa che l'utente vede:
 
 Vedi `docs/ROADMAP.md`. **Fasi 1–9 completate** più le migliorie (recenti, modelli, firma con data,
 penna/evidenziatore, zoom con due dita e miniature, più profili, caselle Sì/No e M/F, avviso di nuova
-versione, web app su Cloudflare Pages, inglese). 180 test verdi, `flutter analyze` pulito,
+versione, web app su Cloudflare Pages, inglese, grafica rinnovata). 190 test verdi, `flutter analyze` pulito,
 build web verificata nel browser (Playwright: firma, profilo, apertura PDF, compilazione automatica,
 esportazione, nessuna richiesta esterna). **APK pubblicato** (build 5 su DMReleases, dopo l'audit; firmato con la
 chiave `CN=Sigla, O=DM Releases`, stesso certificato della build 4, ~100 MB universale); web app online su https://dmsigla.pages.dev.

@@ -595,7 +595,7 @@ class EditorPageState extends State<EditorPage> {
             for (final p in repo.profiles)
               ListTile(
                 leading: Icon(p.id == repo.activeId ? Icons.person : Icons.person_outline),
-                title: Text(p.label),
+                title: Text(p.displayLabel),
                 subtitle: p.profile.fullName.isEmpty ? null : Text(p.profile.fullName),
                 onTap: () => Navigator.pop(context, p.id),
               ),
@@ -673,8 +673,13 @@ class EditorPageState extends State<EditorPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(tr('Come cercare i campi?'), style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: Text(tr('Come cercare i campi?'), style: Theme.of(context).textTheme.titleLarge)),
+                  IconButton(tooltip: tr('Chiudi'), onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                ],
+              ),
+              const SizedBox(height: 4),
               ListTile(
                 leading: const Icon(Icons.offline_bolt_outlined),
                 title: Text(tr('Sul dispositivo')),
@@ -695,6 +700,8 @@ class EditorPageState extends State<EditorPage> {
                           chain.map((a) => a.provider.label).join(tr(' o poi a ')),
                         ]),
                 ),
+                // Senza chiave la voce è spenta: la spiegazione dice dove inserirla.
+                enabled: chain.isNotEmpty,
                 onTap: () => Navigator.pop(context, true),
               ),
             ],
@@ -812,9 +819,16 @@ class EditorPageState extends State<EditorPage> {
     _snack(items.length == 1 ? tr('Inserito 1 campo') : tr('Inseriti {0} campi', [items.length]));
   }
 
+  /// Le due azioni principali in testa alla barra, come pillole ben visibili: "Campi" se il PDF ha campi
+  /// compilabili, poi "Compila" (riconoscimento dei campi).
+  List<Widget> leadTools(BuildContext context) => [
+    if (_hasForm)
+      _PillTool(icon: Icons.list_alt_outlined, label: tr('Campi ({0})', [ctrl.info.fillableFields.length]), onTap: openFields),
+    _PillTool(icon: Icons.auto_fix_high_outlined, label: tr('Compila'), onTap: autoDetect),
+    const _ToolDivider(),
+  ];
+
   List<Widget> extraTools(BuildContext context) => [
-    if (_hasForm) _ToolButton(icon: Icons.list_alt_outlined, label: tr('Campi'), onTap: openFields),
-    _ToolButton(icon: Icons.auto_fix_high_outlined, label: tr('Compila'), onTap: autoDetect),
     _ToolButton(icon: Icons.badge_outlined, label: tr('Dati profilo'), onTap: insertProfileData),
   ];
 
@@ -930,7 +944,12 @@ class EditorPageState extends State<EditorPage> {
                       ],
                     ),
                   ),
-                  if (_drawMode) _penBar() else if (ctrl.selected != null) _selectionBar(ctrl.selected!) else _toolbar(),
+                  // Passaggio morbido tra barra degli strumenti, penna ed elemento scelto.
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
+                    child: _drawMode ? _penBar() : (ctrl.selected != null ? _selectionBar(ctrl.selected!) : _toolbar()),
+                  ),
                 ],
               ),
             ),
@@ -1051,7 +1070,7 @@ class EditorPageState extends State<EditorPage> {
                     behavior: HitTestBehavior.translucent,
                     onTap: () => ctrl.select(null),
                     child: ColoredBox(
-                      color: c.paper,
+                      color: c.sunken,
                       child: totalWidth > constraints.maxWidth
                           ? SingleChildScrollView(
                               controller: _hScroll,
@@ -1144,12 +1163,14 @@ class EditorPageState extends State<EditorPage> {
                         width: width,
                         height: width / info.aspectRatio,
                         decoration: BoxDecoration(
-                          border: Border.all(color: selected ? c.accent : c.line, width: selected ? 2 : 1),
+                          color: Colors.white,
+                          border: selected ? Border.all(color: c.accent, width: 2) : null,
+                          boxShadow: paperShadow(context),
                         ),
                         child: PdfPageImage(renderer: _renderer, page: i, widthPts: info.visual.width),
                       ),
                       const SizedBox(height: 4),
-                      Text('${i + 1}', style: TextStyle(fontSize: 12, color: selected ? c.accent : c.secondary)),
+                      Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? c.accent : c.secondary)),
                     ],
                   ),
                 ),
@@ -1161,58 +1182,98 @@ class EditorPageState extends State<EditorPage> {
     );
   }
 
-  Future<void> _showPagesSheet() => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheet) => SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(sheet).height * 0.6,
-        child: GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 120,
-            childAspectRatio: 0.62,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-          ),
-          itemCount: ctrl.pageCount,
-          itemBuilder: (context, i) {
-            final info = ctrl.info.pages[i];
-            return InkWell(
-              onTap: () {
-                Navigator.pop(sheet);
-                jumpToPage(i);
-              },
-              child: Column(
-                children: [
-                  Expanded(
-                    child: AspectRatio(
-                      aspectRatio: info.aspectRatio,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(border: Border.all(color: AppColors.of(context).line)),
-                        child: PdfPageImage(renderer: _renderer, page: i, widthPts: info.visual.width),
-                      ),
-                    ),
+  Future<void> _showPagesSheet() {
+    final current = currentPage;
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.of(context).sunken,
+      builder: (sheet) {
+        final c = AppColors.of(sheet);
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheet).height * 0.6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(tr('Pagine · {0}', [ctrl.pageCount]), style: Theme.of(sheet).textTheme.titleMedium)),
+                      IconButton(tooltip: tr('Chiudi'), onPressed: () => Navigator.pop(sheet), icon: const Icon(Icons.close)),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text('${i + 1}', style: const TextStyle(fontSize: 12)),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    ),
-  );
+                ),
+                Expanded(
+                  child: GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 120,
+                      childAspectRatio: 0.62,
+                      mainAxisSpacing: 16,
+                      crossAxisSpacing: 16,
+                    ),
+                    itemCount: ctrl.pageCount,
+                    itemBuilder: (context, i) {
+                      final info = ctrl.info.pages[i];
+                      final selected = i == current;
+                      return Semantics(
+                        button: true,
+                        selected: selected,
+                        label: tr('Vai alla pagina {0}', [i + 1]),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () {
+                            Navigator.pop(sheet);
+                            jumpToPage(i);
+                          },
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: AspectRatio(
+                                  aspectRatio: info.aspectRatio,
+                                  child: DecoratedBox(
+                                    position: DecorationPosition.foreground,
+                                    decoration: BoxDecoration(border: selected ? Border.all(color: c.accent, width: 2) : null),
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(color: Colors.white, boxShadow: paperShadow(sheet)),
+                                      child: PdfPageImage(renderer: _renderer, page: i, widthPts: info.visual.width),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '${i + 1}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                  color: selected ? c.accent : c.secondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   Widget _zoomControls() {
     final c = AppColors.of(context);
     return Material(
       color: c.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: c.line),
-      ),
+      elevation: 3,
+      shadowColor: Colors.black38,
+      shape: StadiumBorder(side: BorderSide(color: c.line)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1234,9 +1295,37 @@ class EditorPageState extends State<EditorPage> {
     );
   }
 
-  Widget _bar(List<Widget> children, {ScrollController? controller}) {
+  /// Barra in basso: strumenti che scorrono in orizzontale e, a destra, un'azione fissa (es. "Fatto")
+  /// che resta sempre visibile anche sul telefono.
+  Widget _bar(List<Widget> children, {ScrollController? controller, Widget? trailing, Key? key}) {
     final c = AppColors.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    Widget list = ScrollConfiguration(
+      // La barra scorre anche trascinando con il mouse (web e desktop).
+      behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+      // Sfumatura sul bordo destro: fa capire che scorrendo ci sono altri strumenti.
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => LinearGradient(
+          colors: const [Colors.white, Colors.white, Color(0x40FFFFFF)],
+          stops: [0, r.width <= 0 ? 1 : (1 - 18 / r.width).clamp(0.0, 1.0), 1],
+        ).createShader(r),
+        child: ListView(
+          // Con la chiave la posizione si salva e si ripristina quando la barra ricompare.
+          key: controller == null ? null : const PageStorageKey('editor-toolbar'),
+          controller: controller,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(8, 0, 18, 0),
+          children: children,
+        ),
+      ),
+    );
+    if (wide) {
+      // Sul computer gli strumenti stanno al centro, non sparsi sul bordo sinistro.
+      list = Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: list));
+    }
     return Container(
+      key: key,
       decoration: BoxDecoration(
         color: c.surface,
         border: Border(top: BorderSide(color: c.line)),
@@ -1245,41 +1334,38 @@ class EditorPageState extends State<EditorPage> {
         top: false,
         child: SizedBox(
           height: 76,
-          // La barra scorre anche trascinando con il mouse (web e desktop).
-          child: ScrollConfiguration(
-            behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
-            // Sfumatura sul bordo destro: fa capire che scorrendo ci sono altri strumenti.
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (r) => LinearGradient(
-                colors: const [Colors.white, Colors.white, Color(0x40FFFFFF)],
-                stops: [0, r.width <= 0 ? 1 : (1 - 18 / r.width).clamp(0.0, 1.0), 1],
-              ).createShader(r),
-              child: ListView(
-                // Con la chiave la posizione si salva e si ripristina quando la barra ricompare.
-                key: controller == null ? null : const PageStorageKey('editor-toolbar'),
-                controller: controller,
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(8, 0, 18, 0),
-                children: children,
-              ),
-            ),
+          child: Row(
+            children: [
+              Expanded(child: list),
+              if (trailing != null) ...[
+                VerticalDivider(width: 1, indent: 16, endIndent: 16, color: c.line),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: trailing),
+              ],
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _toolbar() => _bar([
+  /// Azione fissa a destra delle barre "modalità" (penna, elemento scelto).
+  Widget _doneButton(VoidCallback onTap) =>
+      FilledButton.tonalIcon(onPressed: onTap, icon: const Icon(Icons.done, size: 20), label: Text(tr('Fatto')));
+
+  Widget _toolbar() => _bar(key: const ValueKey('tools'), [
+    ...leadTools(context),
     _ToolButton(icon: Icons.gesture, label: tr('Firma|nome'), onTap: () => addSignature(SignatureKind.signature)),
     _ToolButton(icon: Icons.short_text, label: tr('Sigla'), onTap: () => addSignature(SignatureKind.initials)),
     _ToolButton(icon: Icons.edit_calendar_outlined, label: tr('Firma e data'), onTap: addSignedDate),
+    const _ToolDivider(),
     _ToolButton(icon: Icons.title, label: tr('Testo'), onTap: addText),
     _ToolButton(icon: Icons.today_outlined, label: tr('Data'), onTap: addDate),
     _ToolButton(icon: Icons.check, label: tr('Spunta'), onTap: () => addMark(ElementType.check)),
     _ToolButton(icon: Icons.close, label: tr('Croce'), onTap: () => addMark(ElementType.cross)),
+    const _ToolDivider(),
     _ToolButton(icon: Icons.brush_outlined, label: tr('Penna'), onTap: _toggleDraw),
     _ToolButton(icon: Icons.highlight_outlined, label: tr('Evidenzia'), onTap: addHighlight),
+    const _ToolDivider(),
     _ToolButton(icon: Icons.library_add_check_outlined, label: tr('Sigla tutte'), onTap: initialAllPages),
     ...extraTools(context),
   ], controller: _toolbarScroll);
@@ -1287,7 +1373,7 @@ class EditorPageState extends State<EditorPage> {
   Widget _templateBanner(FormTemplate t) {
     final c = AppColors.of(context);
     return Container(
-      color: c.accent.withValues(alpha: 0.08),
+      color: c.accentContainer,
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       child: Row(
         children: [
@@ -1302,47 +1388,48 @@ class EditorPageState extends State<EditorPage> {
   }
 
   Widget _penBar() {
-    final c = AppColors.of(context);
     Widget width(double w, String label) => _ToolButton(
       icon: Icons.horizontal_rule,
       iconSize: 12 + w * 2000,
-      iconColor: _penWidth == w ? c.accent : null,
+      selected: _penWidth == w,
       label: label,
       onTap: () => setState(() => _penWidth = w),
     );
-    return _bar([
+    final color = _penColor ?? _inkColor;
+    return _bar(key: const ValueKey('pen'), [
       _ToolButton(
-        icon: Icons.circle,
-        iconColor: InkColors.blue,
-        label: _penColor == InkColors.blue.toARGB32() ? tr('• Blu') : tr('Blu'),
+        swatch: InkColors.blue,
+        selected: color == InkColors.blue.toARGB32(),
+        label: tr('Blu'),
         onTap: () => setState(() => _penColor = InkColors.blue.toARGB32()),
       ),
       _ToolButton(
-        icon: Icons.circle,
-        iconColor: InkColors.black,
-        label: _penColor == InkColors.black.toARGB32() ? tr('• Nero') : tr('Nero'),
+        swatch: InkColors.black,
+        selected: color == InkColors.black.toARGB32(),
+        label: tr('Nero'),
         onTap: () => setState(() => _penColor = InkColors.black.toARGB32()),
       ),
+      const _ToolDivider(),
       width(0.0025, tr('Fine')),
       width(0.004, tr('Media')),
       width(0.007, tr('Spessa')),
+      const _ToolDivider(),
       _ToolButton(icon: Icons.undo, label: tr('Annulla|modifica'), onTap: ctrl.undo),
-      _ToolButton(icon: Icons.done, label: tr('Fatto'), onTap: _toggleDraw),
-    ]);
+    ], trailing: _doneButton(_toggleDraw));
   }
 
-  Widget _selectionBar(PlacedElement e) => _bar([
+  Widget _selectionBar(PlacedElement e) => _bar(key: ValueKey('sel-${e.id}'), [
     if (e.type.isText) _ToolButton(icon: Icons.edit_outlined, label: tr('Modifica'), onTap: () => _editText(e)),
     if (e.type.hasInkColor) ...[
       _ToolButton(
-        icon: Icons.circle,
-        iconColor: InkColors.blue,
+        swatch: InkColors.blue,
+        selected: e.color == InkColors.blue.toARGB32(),
         label: tr('Blu'),
         onTap: () => ctrl.updateElement(e.copyWith(color: InkColors.blue.toARGB32())),
       ),
       _ToolButton(
-        icon: Icons.circle,
-        iconColor: InkColors.black,
+        swatch: InkColors.black,
+        selected: e.color == InkColors.black.toARGB32(),
         label: tr('Nero'),
         onTap: () => ctrl.updateElement(e.copyWith(color: InkColors.black.toARGB32())),
       ),
@@ -1356,24 +1443,80 @@ class EditorPageState extends State<EditorPage> {
           _snack(n == 0 ? tr('Già presente su tutte le pagine') : trPlural(n, 'Copiato su 1 pagina', 'Copiato su {0} pagine'));
         },
       ),
-    _ToolButton(icon: Icons.delete_outline, label: tr('Elimina'), onTap: () => ctrl.remove(e.id)),
-    _ToolButton(icon: Icons.done, label: tr('Fatto'), onTap: () => ctrl.select(null)),
-  ]);
+    _ToolButton(icon: Icons.delete_outline, label: tr('Elimina'), danger: true, onTap: () => ctrl.remove(e.id)),
+  ], trailing: _doneButton(() => ctrl.select(null)));
 }
 
-class _ToolButton extends StatelessWidget {
-  const _ToolButton({required this.icon, required this.label, required this.onTap, this.iconColor, this.iconSize});
+/// Separatore sottile tra gruppi di strumenti.
+class _ToolDivider extends StatelessWidget {
+  const _ToolDivider();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 13,
+        child: Center(child: Container(width: 1, height: 28, color: AppColors.of(context).line)),
+      );
+}
+
+/// Azione principale nella barra: pillola tenue con icona e testo.
+class _PillTool extends StatelessWidget {
+  const _PillTool({required this.icon, required this.label, required this.onTap});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Center(
+          child: FilledButton.tonalIcon(
+            onPressed: onTap,
+            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16), minimumSize: const Size(48, 44)),
+            icon: Icon(icon, size: 20),
+            label: Text(label),
+          ),
+        ),
+      );
+}
+
+class _ToolButton extends StatelessWidget {
+  const _ToolButton({
+    this.icon,
+    required this.label,
+    required this.onTap,
+    this.iconSize,
+    this.swatch,
+    this.selected = false,
+    this.danger = false,
+  });
+  final IconData? icon;
+  final String label;
+  final VoidCallback onTap;
   final double? iconSize;
+
+  /// Al posto dell'icona, un pallino del colore (con anello, visibile anche sul tema scuro).
+  final Color? swatch;
+  final bool selected;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final fg = danger ? c.danger : (selected ? c.onAccentContainer : c.ink);
+    final Widget glyph = swatch != null
+        ? Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              color: swatch,
+              shape: BoxShape.circle,
+              border: Border.all(color: c.control, width: 1.5),
+            ),
+          )
+        : Icon(icon, color: fg, size: iconSize);
     return Semantics(
       button: true,
+      selected: selected,
       label: label,
       excludeSemantics: true,
       child: InkWell(
@@ -1384,14 +1527,22 @@ class _ToolButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(
-                height: 24,
-                child: Icon(icon, color: iconColor ?? c.ink, size: iconSize),
+              // Voce scelta: pillola tenue dietro l'icona, come nella barra di navigazione.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: 52,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: selected ? c.accentContainer : Colors.transparent,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                alignment: Alignment.center,
+                child: glyph,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               Text(
                 label,
-                style: TextStyle(fontSize: 12, color: c.ink),
+                style: TextStyle(fontSize: 12, color: danger ? c.danger : c.ink, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

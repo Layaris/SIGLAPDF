@@ -112,7 +112,7 @@ class _AutofillPreviewPageState extends State<AutofillPreviewPage> {
                       initialValue: _profileId,
                       isDense: true,
                       decoration: const InputDecoration(isDense: true),
-                      items: [for (final p in widget.profiles) DropdownMenuItem(value: p.id, child: Text(p.label))],
+                      items: [for (final p in widget.profiles) DropdownMenuItem(value: p.id, child: Text(p.displayLabel))],
                       onChanged: (v) => v == null ? null : _useProfile(v),
                     ),
                   ),

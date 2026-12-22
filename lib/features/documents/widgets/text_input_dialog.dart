@@ -26,7 +26,9 @@ class _TextDialog extends StatefulWidget {
 }
 
 class _TextDialogState extends State<_TextDialog> {
-  late final _c = TextEditingController(text: widget.initial);
+  // Testo proposto già selezionato: scrivendo lo si sostituisce (prima si aggiungeva in fondo).
+  late final _c = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
 
   @override
   void dispose() {
@@ -46,7 +48,8 @@ class _TextDialogState extends State<_TextDialog> {
           controller: _c,
           autofocus: true,
           maxLength: 200,
-          decoration: InputDecoration(labelText: widget.label),
+          // Il contatore dei 200 caratteri non serve a vista.
+          decoration: InputDecoration(labelText: widget.label, counterText: ''),
           onSubmitted: (_) => _ok(),
         ),
         actions: [

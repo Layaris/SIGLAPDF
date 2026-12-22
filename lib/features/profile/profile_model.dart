@@ -123,6 +123,9 @@ class NamedProfile {
   final String label;
   final Profile profile;
 
+  /// Nome da mostrare: il profilo predefinito ("Io", creato in italiano) segue la lingua dell'app.
+  String get displayLabel => label.trim().isEmpty || label == 'Io' ? tr('Io') : label;
+
   NamedProfile copyWith({String? label, Profile? profile}) =>
       NamedProfile(id: id, label: label ?? this.label, profile: profile ?? this.profile);
 

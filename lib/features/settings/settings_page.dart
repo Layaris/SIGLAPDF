@@ -6,6 +6,8 @@ import '../../core/app_info.dart';
 import '../../core/app_services.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/danger_button.dart';
+import '../../core/widgets/framed_app_bar.dart';
 import '../../core/widgets/page_frame.dart';
 import '../../services/field_detection/ai_detector.dart';
 import '../backup/backup_dialogs.dart';
@@ -19,7 +21,7 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Impostazioni'))),
+      appBar: FramedAppBar(title: Text(tr('Impostazioni')), maxWidth: 720),
       body: ListenableBuilder(
         listenable: Listenable.merge([services.settings, services.lock]),
         builder: (context, _) => PageFrame(
@@ -58,7 +60,11 @@ class _Section extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 8),
-              child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+              // Intestazione piccola sopra il gruppo, come nelle impostazioni del telefono.
+              child: Semantics(
+                header: true,
+                child: Text(title, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.of(context).secondary)),
+              ),
             ),
             Card(child: Column(children: children)),
           ],
@@ -109,9 +115,11 @@ class _AppearanceSection extends StatelessWidget {
             const SizedBox(height: 8),
             SegmentedButton<String>(
               segments: [
-                ButtonSegment(value: 'blue', label: _segLabel(tr('Blu')), icon: const Icon(Icons.circle, color: InkColors.blue, size: 14)),
-                ButtonSegment(value: 'black', label: _segLabel(tr('Nero')), icon: const Icon(Icons.circle, color: InkColors.black, size: 14)),
+                ButtonSegment(value: 'blue', label: _segLabel(tr('Blu')), icon: const _InkDot(InkColors.blue)),
+                ButtonSegment(value: 'black', label: _segLabel(tr('Nero')), icon: const _InkDot(InkColors.black)),
               ],
+              // Il pallino del colore resta anche quando è scelto (niente spunta al suo posto).
+              showSelectedIcon: false,
               selected: {s.inkColor},
               onSelectionChanged: (v) => repo.update((x) => x.copyWith(inkColor: v.first)),
             ),
@@ -141,6 +149,7 @@ class _SecuritySection extends StatelessWidget {
     final c = AppColors.of(context);
     return _Section(title: tr('Sicurezza'), children: [
       SwitchListTile(
+        secondary: const _LeadIcon(Icons.fingerprint),
         title: Text(tr('Blocca le firme')),
         subtitle: Text(
           lock.isWeb
@@ -181,6 +190,7 @@ class _AiSection extends StatelessWidget {
     final only = AiProvider.parse(s.aiMode);
     return _Section(title: tr('Riconoscimento AI'), children: [
       SwitchListTile(
+        secondary: const _LeadIcon(Icons.auto_awesome_outlined),
         title: Text(tr('Usa il riconoscimento AI')),
         subtitle: Text(tr('Per PDF scansionati o senza testo e per i campi che la ricerca sul dispositivo non trova. Facoltativo.'), style: TextStyle(color: c.secondary)),
         value: s.aiEnabled,
@@ -366,6 +376,7 @@ class _BackupSection extends StatelessWidget {
     final services = AppScope.of(context);
     return _Section(title: tr('Documenti e backup'), children: [
       SwitchListTile(
+        secondary: const _LeadIcon(Icons.history),
         title: Text(tr('Ricorda i PDF esportati')),
         subtitle: Text(tr('Elenco "Recenti" in Documenti, solo su questo dispositivo. Non va nel backup.'), style: TextStyle(color: c.secondary)),
         value: services.settings.value.keepRecents,
@@ -379,7 +390,7 @@ class _BackupSection extends StatelessWidget {
                 content: Text(tr('I PDF nell\'elenco "Recenti" verranno cancellati da questo dispositivo.')),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annulla'))),
-                  TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Cancella'))),
+                  DangerButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Cancella'))),
                 ],
               ),
             );
@@ -389,16 +400,16 @@ class _BackupSection extends StatelessWidget {
           if (!v) await services.recents.clear();
         },
       ),
-      const Divider(height: 1),
+      const Divider(height: 1, indent: 68),
       ListTile(
-        leading: const Icon(Icons.dashboard_customize_outlined),
+        leading: const _LeadIcon(Icons.dashboard_customize_outlined),
         title: Text(tr('Modelli salvati')),
         subtitle: Text(tr('Dove vanno firma e testi nei moduli che compili spesso'), style: TextStyle(color: c.secondary)),
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TemplatesPage())),
       ),
-      const Divider(height: 1),
+      const Divider(height: 1, indent: 68),
       ListTile(
-        leading: const Icon(Icons.upload_file_outlined),
+        leading: const _LeadIcon(Icons.upload_file_outlined),
         title: Text(tr('Esporta backup')),
         subtitle: Text(
           kIsWeb
@@ -408,9 +419,9 @@ class _BackupSection extends StatelessWidget {
         ),
         onTap: () => exportBackupFlow(context),
       ),
-      const Divider(height: 1),
+      const Divider(height: 1, indent: 68),
       ListTile(
-        leading: const Icon(Icons.download_outlined),
+        leading: const _LeadIcon(Icons.download_outlined),
         title: Text(tr('Importa backup')),
         subtitle: Text(tr('Unisci o sostituisci i dati di questo dispositivo'), style: TextStyle(color: c.secondary)),
         onTap: () => importBackupFlow(context),
@@ -430,6 +441,7 @@ class _InfoSection extends StatelessWidget {
     return _Section(title: tr('Privacy e informazioni'), children: [
       if (services.updates.supported) ...[
         SwitchListTile(
+          secondary: const _LeadIcon(Icons.notifications_none_outlined),
           title: Text(tr('Avvisami delle nuove versioni')),
           subtitle: Text(tr('Una volta al giorno legge la pagina pubblica delle versioni su GitHub. Nessun dato inviato.'),
               style: TextStyle(color: c.secondary)),
@@ -437,7 +449,7 @@ class _InfoSection extends StatelessWidget {
           onChanged: (v) => services.settings.update((x) => x.copyWith(checkUpdates: v)),
         ),
         ListTile(
-          leading: const Icon(Icons.system_update_outlined),
+          leading: const _LeadIcon(Icons.system_update_outlined),
           title: Text(tr('Controlla ora')),
           onTap: () async {
             final messenger = ScaffoldMessenger.of(context);
@@ -451,7 +463,7 @@ class _InfoSection extends StatelessWidget {
             ));
           },
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 68),
       ],
       Padding(
         padding: const EdgeInsets.all(16),
@@ -482,7 +494,7 @@ class _InfoSection extends StatelessWidget {
         ),
       ),
       ListTile(
-        leading: const Icon(Icons.article_outlined),
+        leading: const _LeadIcon(Icons.article_outlined),
         title: Text(tr('Licenze')),
         onTap: () => showLicensePage(context: context, applicationName: AppInfo.name, applicationVersion: AppInfo.version),
       ),
@@ -496,3 +508,33 @@ Widget _segLabel(String text) => FittedBox(fit: BoxFit.scaleDown, child: Text(te
 
 /// Spazio per la spunta accanto all'opzione scelta (sugli schermi stretti si toglie).
 bool _roomy(BuildContext context) => MediaQuery.sizeOf(context).width >= 380;
+
+/// Pallino del colore dell'inchiostro con un anello, visibile anche sul tema scuro.
+class _InkDot extends StatelessWidget {
+  const _InkDot(this.color);
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: AppColors.of(context).control)),
+      );
+}
+
+/// Icona di una voce delle impostazioni su un quadratino tenue: tutte le voci partono allineate.
+class _LeadIcon extends StatelessWidget {
+  const _LeadIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(color: c.accentContainer, borderRadius: BorderRadius.circular(10)),
+      child: Icon(icon, size: 20, color: c.onAccentContainer),
+    );
+  }
+}

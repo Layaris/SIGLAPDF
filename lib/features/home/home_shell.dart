@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
 import '../../core/l10n/l10n.dart';
+import '../../core/theme/app_colors.dart';
 import '../documents/documents_page.dart';
 import '../profile/profile_page.dart';
 import '../settings/settings_page.dart';
 import '../signatures/signatures_page.dart';
+import '../signatures/typed/typed_renderer.dart';
 
 class _Destination {
   const _Destination(this.label, this.icon, this.selectedIcon);
@@ -75,27 +77,46 @@ class HomeShellState extends State<HomeShell> {
       );
     }
 
-    final extended = MediaQuery.sizeOf(context).width >= 1100;
+    final c = AppColors.of(context);
+    // Marchio scritto nel corsivo delle firme.
+    final wordmark = Semantics(
+      header: true,
+      child: Text('Sigla', style: TextStyle(fontFamily: cursiveFontFamily, fontSize: 34, color: c.accent, height: 1.1)),
+    );
+    final Widget nav;
+    if (MediaQuery.sizeOf(context).width >= 1100) {
+      // Computer: barra laterale fissa con le voci per intero.
+      nav = SizedBox(
+        width: 248,
+        child: NavigationDrawer(
+          selectedIndex: _index,
+          onDestinationSelected: select,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+          children: [
+            Padding(padding: const EdgeInsets.fromLTRB(28, 20, 16, 20), child: Align(alignment: Alignment.centerLeft, child: wordmark)),
+            for (final d in _destinations)
+              NavigationDrawerDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label)),
+          ],
+        ),
+      );
+    } else {
+      // Tablet: barra stretta con icone ed etichette.
+      nav = NavigationRail(
+        selectedIndex: _index,
+        onDestinationSelected: select,
+        labelType: NavigationRailLabelType.all,
+        groupAlignment: -0.9,
+        leading: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: wordmark),
+        destinations: [
+          for (final d in _destinations)
+            NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label)),
+        ],
+      );
+    }
     return Scaffold(
       body: Row(
         children: [
-          NavigationRail(
-            selectedIndex: _index,
-            onDestinationSelected: select,
-            extended: extended,
-            labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Semantics(
-                header: true,
-                child: Text('Sigla', style: Theme.of(context).textTheme.titleLarge),
-              ),
-            ),
-            destinations: [
-              for (final d in _destinations)
-                NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label)),
-            ],
-          ),
+          nav,
           const VerticalDivider(width: 1),
           Expanded(child: body),
         ],

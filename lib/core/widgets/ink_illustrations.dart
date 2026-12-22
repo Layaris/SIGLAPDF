@@ -212,7 +212,7 @@ class StepDot extends StatelessWidget {
       width: 28,
       height: 28,
       alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: c.accent.withValues(alpha: 0.12)),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: c.accentContainer),
       child: Text('$n', style: TextStyle(color: c.accent, fontWeight: FontWeight.w700, fontSize: 13)),
     );
   }

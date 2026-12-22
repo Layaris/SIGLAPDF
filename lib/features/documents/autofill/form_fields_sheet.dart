@@ -86,16 +86,17 @@ class _FormFieldsSheetState extends State<_FormFieldsSheet> {
   Widget _field(FormFieldInfo f) {
     final value = widget.controller.formValues[f.name] ?? '';
     // Nome comprensibile ("Codice fiscale") invece di quello tecnico ("codice_fiscale"), se riconosciuto.
-    final name = kindForFieldName(f.name)?.label ?? f.name;
+    final name = kindForFieldName(f.name)?.label ?? humanFieldName(f.name);
     final label = f.page >= 0 ? tr('{0} · pag. {1}', [name, f.page + 1]) : name;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: switch (f.kind) {
-        FormFieldKind.checkbox => SwitchListTile(
+        FormFieldKind.checkbox => CheckboxListTile(
             contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
             title: Text(label),
             value: value == 'true',
-            onChanged: (v) => widget.controller.setFormValue(f.name, v ? 'true' : 'false'),
+            onChanged: (v) => widget.controller.setFormValue(f.name, v == true ? 'true' : 'false'),
           ),
         FormFieldKind.combo || FormFieldKind.list || FormFieldKind.radio => DropdownButtonFormField<String>(
             initialValue: f.options.contains(value) ? value : null,
@@ -113,4 +114,15 @@ class _FormFieldsSheetState extends State<_FormFieldsSheet> {
       },
     );
   }
+}
+
+/// Nome tecnico di un campo reso leggibile: "accetto_privacy" → "Accetto privacy", "dataInizio" → "Data inizio".
+String humanFieldName(String name) {
+  final spaced = name
+      .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+      .replaceAll(RegExp(r'[_\-.\[\]]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (spaced.isEmpty) return name;
+  return spaced[0].toUpperCase() + spaced.substring(1).toLowerCase();
 }

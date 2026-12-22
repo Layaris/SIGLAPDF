@@ -37,6 +37,14 @@ nel CHANGELOG di Layaris/DMReleases, e qui diventa "build-N".
 - Backup e "Da immagini" non bloccano più l'app mentre lavorano (telefono)
 - Tastiera nell'editor: Backspace elimina l'elemento scelto, Esc toglie la selezione
 - Spegnendo "Ricorda i PDF esportati" l'app chiede conferma prima di cancellarli
+- Grafica rinnovata: sfondo color carta calda, pagine del PDF con un'ombra leggera, pulsanti arrotondati, colori più leggibili anche nel tema scuro
+- Editor: "Compila" (e "Campi" nei moduli compilabili) in testa alla barra; strumenti divisi in gruppi; "Fatto" sempre visibile in modalità penna e con un elemento scelto; colore e spessore scelti evidenziati
+- Foglio "Pagine" con titolo e pagina attuale evidenziata
+- Sul computer: barra laterale con il marchio "Sigla" in corsivo e titoli allineati al contenuto
+- Impostazioni più ordinate (ogni voce con la sua icona); "Come importare?" con il pulsante consigliato in alto e "Sostituisci" in rosso
+- Documenti: chi ha dei PDF recenti li vede subito, senza la spiegazione iniziale
+- Il profilo predefinito si chiama "Me" in inglese; "Nuovo profilo" al posto di "+ Profilo"
+- Eliminare un modello chiede conferma; i nomi dei campi dei moduli sono più leggibili
 - Privacy: le foto dello scanner e i PDF ricevuti con "Apri con" non restano più nella memoria dell'app
 - Se l'archivio del telefono non si apre, l'app parte lo stesso con un avviso (prima restava bianca)
 - Disegno della firma: "Annulla" annulla anche "Cancella"

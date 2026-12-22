@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/app_services.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/danger_button.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/framed_app_bar.dart';
 import '../../../core/widgets/page_frame.dart';
 import '../widgets/text_input_dialog.dart';
 
@@ -16,7 +18,7 @@ class TemplatesPage extends StatelessWidget {
     final repo = AppScope.of(context).templates;
     final c = AppColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Modelli'))),
+      appBar: FramedAppBar(title: Text(tr('Modelli'))),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) => repo.isEmpty
@@ -45,7 +47,12 @@ class TemplatesPage extends StatelessWidget {
                               if (a == 'rename') {
                                 final n = await showTextInputDialog(context, title: tr('Rinomina'), initial: t.name, action: tr('Salva'));
                                 if (n != null) await repo.rename(t.id, n);
-                              } else {
+                              } else if (await confirmDanger(
+                                context,
+                                title: tr('Eliminare "{0}"?', [t.name]),
+                                message: tr('Il modello viene tolto da questo dispositivo.'),
+                                action: tr('Elimina'),
+                              )) {
                                 await repo.remove(t.id);
                               }
                             },

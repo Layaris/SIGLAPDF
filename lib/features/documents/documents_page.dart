@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_services.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/danger_button.dart';
+import '../../core/widgets/framed_app_bar.dart';
 import '../../core/widgets/ink_illustrations.dart';
 import '../../core/widgets/page_frame.dart';
 import '../../services/document_sources.dart';
@@ -53,7 +55,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(tr('Firma o compila\nun PDF'), style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6, height: 1.1)),
+              // A capo forzato solo sul telefono; su schermi larghi il titolo va a capo da solo.
+              Text(wide ? tr('Firma o compila\nun PDF').replaceAll('\n', ' ') : tr('Firma o compila\nun PDF'), style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6, height: 1.1)),
               const SizedBox(height: 6),
               SizedBox(height: 34, width: 190, child: SignatureFlourish(color: c.accent, strokeWidth: 2.6)),
               const SizedBox(height: 10),
@@ -68,16 +71,29 @@ class _DocumentsPageState extends State<DocumentsPage> {
         Transform.rotate(angle: 0.06, child: SignedSheetIllustration(size: wide ? const Size(132, 166) : const Size(96, 122))),
       ],
     );
+    final recents = AppScope.of(context).recents;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Documenti'))),
+      appBar: FramedAppBar(title: Text(tr('Documenti')), maxWidth: 680),
       body: PageFrame(
         maxWidth: 680,
-        child: ListView(
+        // Chi torna con dei PDF recenti vede subito "Apri PDF" e i recenti; la spiegazione completa
+        // ("Come funziona") resta per la prima volta.
+        child: ListenableBuilder(
+          listenable: recents,
+          builder: (context, _) {
+            final returning = recents.all.isNotEmpty;
+            return ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             const _UpdateBanner(),
-            hero,
-            const SizedBox(height: 28),
+            if (returning)
+              Text(
+                tr('Aggiungi firma, sigla, testo e data, compila i moduli dal tuo profilo ed esporta il PDF.'),
+                style: t.bodyMedium?.copyWith(color: c.secondary, height: 1.4),
+              )
+            else
+              hero,
+            SizedBox(height: returning ? 16 : 28),
             _ActionCard(
               icon: Icons.file_open_outlined,
               title: tr('Apri PDF'),
@@ -88,15 +104,17 @@ class _DocumentsPageState extends State<DocumentsPage> {
             ),
             ...extraActions(context),
             _RecentsSection(onOpen: (d) => openPdfEditor(context, name: d.name, bytes: d.pdf)),
-            const SizedBox(height: 20),
-            Text(tr('Come funziona'), style: t.titleMedium),
-            const SizedBox(height: 12),
-            const _Steps(),
+            if (!returning) ...[
+              const SizedBox(height: 20),
+              Text(tr('Come funziona'), style: t.titleMedium),
+              const SizedBox(height: 12),
+              const _Steps(),
+            ],
             const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: c.success.withValues(alpha: 0.08),
+                color: c.successContainer,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
@@ -113,6 +131,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
               ),
             ),
           ],
+            );
+          },
         ),
       ),
     );
@@ -294,13 +314,13 @@ class _RecentsSection extends StatelessWidget {
                           content: Text(tr('I PDF esportati vengono tolti da questo elenco. I file salvati altrove restano.')),
                           actions: [
                             TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Annulla'))),
-                            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Cancella'))),
+                            DangerButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Cancella'))),
                           ],
                         ),
                       );
                       if (ok == true) await repo.clear();
                     },
-                    child: Text(tr('Cancella')),
+                    child: Text(tr('Svuota')),
                   ),
                 ],
               ),
@@ -314,7 +334,7 @@ class _RecentsSection extends StatelessWidget {
                         leading: Container(
                           width: 44,
                           height: 58,
-                          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: c.line)),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3), boxShadow: paperShadow(context)),
                           child: d.thumbnail == null
                               ? Icon(Icons.picture_as_pdf_outlined, color: c.secondary)
                               : Image.memory(d.thumbnail!, fit: BoxFit.cover, gaplessPlayback: true),
@@ -375,7 +395,7 @@ class _UpdateBanner extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 16),
           child: Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-            decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: c.accentContainer, borderRadius: BorderRadius.circular(14)),
             child: Row(
               children: [
                 Icon(Icons.system_update_outlined, color: c.accent),

@@ -154,9 +154,9 @@ void main() {
     await tester.tap(find.text('Compila'));
     await tester.pumpAndSettle();
     expect(find.text('Come cercare i campi?'), findsOneWidget);
-    await tester.tap(find.text('AI avanzata'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Inserisci la chiave API'), findsOneWidget);
+    // Senza chiave la voce AI è spenta e dice dove inserirla.
+    expect(find.textContaining('Manca la chiave'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'AI avanzata')).enabled, isFalse);
     await tester.binding.setSurfaceSize(null);
   });
 }

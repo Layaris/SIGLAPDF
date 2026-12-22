@@ -205,7 +205,8 @@ class ElementView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.of(context);
+    // Sopra la pagina bianca del PDF i colori sono sempre quelli chiari (anche nel tema scuro).
+    const c = AppColors.page;
     final rect = element.rect.toRect(pageSize);
     return Positioned(
       left: rect.left,
@@ -236,7 +237,7 @@ class ElementView extends StatelessWidget {
                   position: DecorationPosition.foreground,
                   decoration: BoxDecoration(
                     border: selected ? Border.all(color: c.accent, width: 1.5) : null,
-                    color: selected ? c.accent.withValues(alpha: 0.05) : null,
+                    color: selected ? c.accent.withValues(alpha: 0.06) : null,
                   ),
                   child: ElementContent(element: element, pageWidth: pageSize.width),
                 ),
@@ -271,9 +272,10 @@ class ElementView extends StatelessWidget {
                         width: 18,
                         height: 18,
                         decoration: BoxDecoration(
-                          color: c.surface,
+                          color: Colors.white,
                           shape: BoxShape.circle,
                           border: Border.all(color: c.accent, width: 2),
+                          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))],
                         ),
                       ),
                     ),

@@ -43,7 +43,7 @@ class _NewSignatureSheetState extends State<_NewSignatureSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(tr('Nuova'), style: Theme.of(context).textTheme.titleLarge),
+            Text(_kind == SignatureKind.initials ? tr('Nuova sigla') : tr('Nuova firma'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             SegmentedButton<SignatureKind>(
               segments: [
